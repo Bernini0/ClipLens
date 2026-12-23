@@ -44,6 +44,10 @@ class PeopleDatabase:
             cv2.imwrite(str(target), thumbnail)
         return name
 
+    def thumbnail(self, name: str) -> Path | None:
+        path = self._thumbs / f"{name}.jpg"
+        return path if name in self.names() and path.is_file() else None
+
     def remove(self, name: str) -> int:
         wanted = name.strip().casefold()
         ids = [id for id in self._store.ids if _person(id).casefold() == wanted]
@@ -114,6 +118,10 @@ class PendingFaces:
         if added:
             self._save()
         return added
+
+    @staticmethod
+    def exists(directory: Path) -> bool:
+        return FaissStore.exists(directory / "pending")
 
     def list(self) -> list[PendingFace]:
         return sorted(self._records.values(), key=lambda r: r.detected_at, reverse=True)

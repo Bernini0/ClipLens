@@ -52,3 +52,19 @@ def test_cli_reports_errors_without_traceback(tmp_path, capsys):
     assert main(["--data", str(tmp_path), "process", str(tmp_path / "no.mp4"), "--no-faces"]) == 1
     assert "No such file" in capsys.readouterr().err
     assert main(["--data", str(tmp_path), "import", str(Path("missing.json"))]) == 1
+
+
+def test_deleting_a_clip_removes_uploads_but_not_the_users_own_file(app, tmp_path, unit):
+    own = tmp_path / "own.mp4"
+    upload = tmp_path / "uploads" / "u1" / "up.mp4"
+    upload.parent.mkdir(parents=True)
+    for path in (own, upload):
+        path.write_bytes(b"x")
+    app._store([Clip("c1", "Rain", video_path=str(own)), Clip("c2", "Dog", video_path=str(upload.resolve()))])
+    app.faces.pending.add("c2", [UnknownFace("Unknown_1", unit(0), np.zeros((8, 8, 3), np.uint8), 0)])
+    app.delete_clip("c1")
+    app.delete_clip("c2")
+    assert own.exists() and not upload.parent.exists()
+    assert app.clips() == [] and app.index.clips == {} and app.faces.pending.list() == []
+    with pytest.raises(KeyError):
+        app.delete_clip("c1")

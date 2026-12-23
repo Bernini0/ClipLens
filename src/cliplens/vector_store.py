@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,7 +23,7 @@ class FaissStore:
     """Exact inner-product search over L2-normalized vectors, i.e. cosine similarity.
 
     FAISS only knows int64 ids, so a string id map is kept beside it. Saved as
-    ``<path>.faiss`` plus ``<path>.ids.json``.
+    ``<path>.faiss`` plus ``<path>.ids.json``. Safe to use from several threads.
     """
 
     def __init__(self, dim: int):
@@ -31,6 +32,7 @@ class FaissStore:
         self._to_int: dict[str, int] = {}
         self._to_str: dict[int, str] = {}
         self._next_id = 0
+        self._lock = threading.RLock()
 
     def __len__(self) -> int:
         return len(self._to_int)
@@ -40,7 +42,8 @@ class FaissStore:
 
     @property
     def ids(self) -> list[str]:
-        return list(self._to_int)
+        with self._lock:
+            return list(self._to_int)
 
     def upsert(self, ids: Sequence[str], vectors: np.ndarray) -> None:
         vectors = self._normalized(vectors)
@@ -50,49 +53,54 @@ class FaissStore:
             raise ValueError("duplicate ids in one upsert")
         if not ids:
             return
-        self.remove(ids)
-        int_ids = np.arange(self._next_id, self._next_id + len(ids), dtype=np.int64)
-        self._index.add_with_ids(vectors, int_ids)
-        self._next_id += len(ids)
-        for id, int_id in zip(ids, int_ids.tolist()):
-            self._to_int[id] = int_id
-            self._to_str[int_id] = id
+        with self._lock:
+            self.remove(ids)
+            int_ids = np.arange(self._next_id, self._next_id + len(ids), dtype=np.int64)
+            self._index.add_with_ids(vectors, int_ids)
+            self._next_id += len(ids)
+            for id, int_id in zip(ids, int_ids.tolist()):
+                self._to_int[id] = int_id
+                self._to_str[int_id] = id
 
     def remove(self, ids: Collection[str]) -> int:
-        present = [self._to_int.pop(id) for id in set(ids) if id in self._to_int]
-        for int_id in present:
-            del self._to_str[int_id]
-        if present:
-            self._index.remove_ids(np.asarray(present, dtype=np.int64))
-        return len(present)
+        with self._lock:
+            present = [self._to_int.pop(id) for id in set(ids) if id in self._to_int]
+            for int_id in present:
+                del self._to_str[int_id]
+            if present:
+                self._index.remove_ids(np.asarray(present, dtype=np.int64))
+            return len(present)
 
     def get(self, id: str) -> np.ndarray:
-        return self._index.reconstruct(self._to_int[id])
+        with self._lock:
+            return self._index.reconstruct(self._to_int[id])
 
     def search(
         self, vector: np.ndarray, top: int, allowed: Collection[str] | None = None
     ) -> list[VectorHit]:
         """Best matches, best first. ``allowed`` is applied inside FAISS, so filtering
         never costs results the way discarding hits afterwards would."""
-        params = None
-        limit = len(self)
-        if allowed is not None:
-            int_ids = [self._to_int[id] for id in set(allowed) if id in self._to_int]
-            limit = len(int_ids)
-            if limit:
-                selector = faiss.IDSelectorBatch(np.asarray(int_ids, dtype=np.int64))
-                params = faiss.SearchParameters(sel=selector)
-        k = min(top, limit)
-        if k <= 0:
-            return []
-        scores, found = self._index.search(self._normalized(vector), k, params=params)
-        return [
-            VectorHit(self._to_str[i], float(s)) for s, i in zip(scores[0], found[0].tolist()) if i != -1
-        ]
+        with self._lock:
+            params = None
+            limit = len(self)
+            if allowed is not None:
+                int_ids = [self._to_int[id] for id in set(allowed) if id in self._to_int]
+                limit = len(int_ids)
+                if limit:
+                    selector = faiss.IDSelectorBatch(np.asarray(int_ids, dtype=np.int64))
+                    params = faiss.SearchParameters(sel=selector)
+            k = min(top, limit)
+            if k <= 0:
+                return []
+            scores, found = self._index.search(self._normalized(vector), k, params=params)
+            return [
+                VectorHit(self._to_str[i], float(s)) for s, i in zip(scores[0], found[0].tolist()) if i != -1
+            ]
 
     def save(self, path: Path) -> None:
-        write_atomic(_index_file(path), lambda tmp: faiss.write_index(self._index, str(tmp)))
-        write_json(_ids_file(path), {"next_id": self._next_id, "ids": self._to_int})
+        with self._lock:
+            write_atomic(_index_file(path), lambda tmp: faiss.write_index(self._index, str(tmp)))
+            write_json(_ids_file(path), {"next_id": self._next_id, "ids": self._to_int})
 
     @classmethod
     def load(cls, path: Path) -> FaissStore:

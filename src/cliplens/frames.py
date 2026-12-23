@@ -60,7 +60,7 @@ def _extract_video(
     command = ["-v", "error", "-y", "-i", str(video), "-vf", f"fps={fps:.6f}", "-q:v", "3"]
     if cap:
         command += ["-frames:v", str(cap)]
-    _run("ffmpeg", *command, str(work_dir / "frame_%06d.jpg"))
+    run_tool("ffmpeg", *command, str(work_dir / "frame_%06d.jpg"))
     frames = []
     for i, path in enumerate(sorted(work_dir.glob("frame_*.jpg"))):
         timestamp = min(i / fps, duration) if duration else i / fps
@@ -86,7 +86,7 @@ def sampling_fps(duration: float, scene_changes: int, options: SummarizeOptions)
 
 
 def probe_duration(video: Path) -> float:
-    out = _run(
+    out = run_tool(
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
         "-of", "default=nokey=1:noprint_wrappers=1", str(video),
     ).stdout.strip()  # fmt: skip
@@ -97,7 +97,7 @@ def probe_duration(video: Path) -> float:
 
 
 def detect_scene_changes(video: Path) -> list[float]:
-    log = _run(
+    log = run_tool(
         "ffmpeg", "-hide_banner", "-i", str(video),
         "-vf", f"select='gt(scene,{SCENE_THRESHOLD})',showinfo", "-an", "-f", "null", "-",
     ).stderr  # fmt: skip
@@ -145,7 +145,7 @@ def _downscale(source: Path, max_side: int, target: Path) -> Path:
     return target
 
 
-def _run(tool: str, *args: str) -> subprocess.CompletedProcess[str]:
+def run_tool(tool: str, *args: str) -> subprocess.CompletedProcess[str]:
     if not shutil.which(tool):
         raise FrameError(f"{tool} not found on PATH. Install ffmpeg.")
     result = subprocess.run([tool, *args], capture_output=True, text=True, errors="replace")

@@ -50,7 +50,9 @@ def test_two_stage_batches_frames_then_summarizes_text(folder):
         "Frame 1: A.\nFrame 2: B.\nFrame 3: C.\nFrame 4: D.", "Frame 1: E.", "TITLE: T\nSUMMARY: S."
     )
     options = SummarizeOptions(single_pass=False, generate_tags=False)
-    out = VideoSummarizer(llm, None, options).summarize(folder)
+    stages = []
+    out = VideoSummarizer(llm, None, options, stages.append).summarize(folder)
+    assert stages == ["frames", "captions", "summary"]
     assert [n for _, n in llm.calls] == [4, 1, 0]
     assert [f.caption for f in out.frames] == ["A.", "B.", "C.", "D.", "E."]
     assert "Time 4.00s (static): E." in llm.calls[-1][0]

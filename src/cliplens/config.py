@@ -90,6 +90,14 @@ class Paths:
         return self.data_dir / "clips.json"
 
     @property
+    def uploads_dir(self) -> Path:
+        return self.data_dir / "uploads"
+
+    @property
+    def media_cache_dir(self) -> Path:
+        return self.data_dir / "media_cache"
+
+    @property
     def index_dir(self) -> Path:
         return self.data_dir / "index"
 

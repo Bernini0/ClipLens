@@ -6,7 +6,7 @@ import logging
 import re
 import tempfile
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -42,20 +42,27 @@ _NOBODY = re.compile(r"\bno (?:people|person|one|moving)\b|\bnobody\b|\bnothing\
 
 
 class VideoSummarizer:
-    def __init__(self, llm: ChatModel, faces: FaceService | None, options: SummarizeOptions):
-        """``faces=None`` turns personalization off."""
+    def __init__(
+        self,
+        llm: ChatModel,
+        faces: FaceService | None,
+        options: SummarizeOptions,
+        on_stage: Callable[[str], None] | None = None,
+    ):
+        """``faces=None`` turns personalization off. ``on_stage`` hears each stage as it starts."""
         self._llm = llm
         self._faces = faces
         self._options = options
+        self._on_stage = on_stage or (lambda stage: None)
 
     def summarize(self, source: Path) -> VideoSummary:
         result = VideoSummary()
         with tempfile.TemporaryDirectory(prefix="cliplens_") as tmp:
-            with _timed(result, "frames"):
+            with self._stage(result, "frames"):
                 result.frames, result.duration = extract_frames(source, Path(tmp), self._options)
             log.info("Sampled %d frames from %.1fs", len(result.frames), result.duration)
             if self._faces:
-                with _timed(result, "faces"):
+                with self._stage(result, "faces"):
                     result.unknown_faces = self._identify_people(result.frames)
 
             if self._options.single_pass:
@@ -69,7 +76,7 @@ class VideoSummarizer:
                 )
                 images = [f.image_path for f in result.frames]
             else:
-                with _timed(result, "captions"):
+                with self._stage(result, "captions"):
                     self._caption(result.frames)
                 smooth_identities(result.frames, self._options.identity_carry_forward_seconds)
                 self._collect_people(result)
@@ -81,7 +88,7 @@ class VideoSummarizer:
                     self._unknown_for_prompt(result.frames),
                 )
                 images = []
-            with _timed(result, "summary"):
+            with self._stage(result, "summary"):
                 answer = self._chat(prompt, images, self._options.summary_max_tokens)
         result.title, result.summary = parse_title_and_summary(answer)
         if not result.summary:
@@ -89,9 +96,16 @@ class VideoSummarizer:
                 "The model returned no summary. With thinking enabled, raise summary_max_tokens."
             )
         if self._options.generate_tags:
-            with _timed(result, "tags"):
+            with self._stage(result, "tags"):
                 self._tag(result)
         return result
+
+    @contextmanager
+    def _stage(self, result: VideoSummary, name: str) -> Iterator[None]:
+        self._on_stage(name)
+        start = time.perf_counter()
+        yield
+        result.timings_ms[name] = round((time.perf_counter() - start) * 1000, 1)
 
     def _identify_people(self, frames: list[Frame]) -> list[UnknownFace]:
         """Fill ``frame.faces`` and return the largest view of each stranger."""
@@ -220,12 +234,3 @@ def _to_detected_face(name: str, similarity: float, box: FaceBox, size: tuple[in
     horizontal = "left" if x < 1 / 3 else "center" if x < 2 / 3 else "right"
     vertical = "background" if y < 1 / 3 else "midground" if y < 2 / 3 else "foreground"
     return DetectedFace(name, similarity, (x1, y1, x2, y2), x, y, f"{horizontal}-{vertical}")
-
-
-@contextmanager
-def _timed(result: VideoSummary, stage: str) -> Iterator[None]:
-    start = time.perf_counter()
-    try:
-        yield
-    finally:
-        result.timings_ms[stage] = round((time.perf_counter() - start) * 1000, 1)

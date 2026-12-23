@@ -23,11 +23,11 @@ A local web app over the existing `ClipLens` facade. One commit per step.
 ## Steps
 
 - [x] **1. Plan**
-- [ ] **2. Prepare the core for a server**
-  - [ ] 2a. Progress callback from the summarizer
-  - [ ] 2b. Delete a clip with its faces and files
-  - [ ] 2c. Thumbnails, and browser-playable copies of AVI, MKV and WMV
-  - [ ] 2d. Locking, so a search and a finishing job cannot corrupt each other
+- [x] **2. Prepare the core for a server**
+  - [x] 2a. Progress callback from the summarizer
+  - [x] 2b. Delete a clip with its faces and files
+  - [x] 2c. Thumbnails, and browser-playable copies of AVI, MKV and WMV
+  - [x] 2d. Locking, so a search and a finishing job cannot corrupt each other
 - [ ] **3. HTTP API and `cliplens serve`**
   - [ ] 3a. Clips, media and search
   - [ ] 3b. Upload and background jobs, with retry

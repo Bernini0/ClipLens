@@ -7,3 +7,7 @@ __pycache__/
 /data/
 # Model weights are large and separately licensed.
 *.onnx
+
+# Footage dropped next to the code
+/*.mp4
+/*.mov
