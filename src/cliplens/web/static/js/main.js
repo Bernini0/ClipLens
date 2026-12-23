@@ -1,12 +1,13 @@
 import { api } from "./api.js";
+import { askView, footageView } from "./ask.js";
 import { clipView } from "./clip.js";
 import { h } from "./dom.js";
-import { footageList } from "./footage.js";
 
 const view = document.getElementById("view");
 
 const routes = {
-  "": { nav: "footage", title: "Footage", render: () => footageList() },
+  "": { nav: "footage", title: "Footage", render: footageView },
+  ask: { nav: "footage", title: "Answer", render: askView },
   clip: { nav: "footage", title: "Clip", render: clipView },
 };
 
@@ -35,6 +36,7 @@ window.addEventListener("hashchange", () => {
   scrollTo(0, 0);
   show();
 });
+window.addEventListener("cliplens:refresh", show);
 show();
 
 api

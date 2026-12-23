@@ -34,7 +34,7 @@ A local web app over the existing `ClipLens` facade. One commit per step.
   - [x] 3c. People and faces
   - [x] 3d. Host and origin checks
 - [x] **4. Footage and clip screens**
-- [ ] **5. Ask and answer**
+- [x] **5. Ask and answer**
 - [ ] **6. Add video and progress**
 - [ ] **7. People screen**
 - [ ] **8. Check in a real browser** (desktop, phone width, dark mode, keyboard) and document

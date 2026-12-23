@@ -1,4 +1,5 @@
 import { api } from "./api.js";
+import { forgetAnswer } from "./ask.js";
 import { busy, formatMoment, h, people, place, toast } from "./dom.js";
 
 function screen(clip) {
@@ -31,6 +32,7 @@ export async function clipView(clipId) {
     if (!confirm("Delete this clip and its summary? Videos you added here are deleted too.")) return;
     await busy(event.currentTarget, async () => {
       await api.deleteClip(clip.clip_id);
+      forgetAnswer();
       toast("Clip deleted");
       location.hash = "#/";
     });
