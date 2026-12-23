@@ -1,3 +1,4 @@
+import { acceptDrops, openAddDialog, watchJobs } from "./add.js";
 import { api } from "./api.js";
 import { askView, footageView } from "./ask.js";
 import { clipView } from "./clip.js";
@@ -37,6 +38,13 @@ window.addEventListener("hashchange", () => {
   show();
 });
 window.addEventListener("cliplens:refresh", show);
+// A finished video belongs on the footage list; other screens are left alone.
+window.addEventListener("cliplens:clips-changed", () => {
+  if (/^(#\/?)?$/.test(location.hash)) show();
+});
+document.getElementById("add").addEventListener("click", () => openAddDialog());
+acceptDrops();
+watchJobs();
 show();
 
 api

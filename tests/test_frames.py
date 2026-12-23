@@ -53,5 +53,5 @@ def test_bad_inputs(tmp_path):
         extract_frames(tmp_path, tmp_path, SummarizeOptions())
     broken = tmp_path / "b.mp4"
     broken.write_bytes(b"nope")
-    with pytest.raises(FrameError, match="ffprobe failed"):
+    with pytest.raises(FrameError, match="is damaged or is not a video"):
         extract_frames(broken, tmp_path, SummarizeOptions())

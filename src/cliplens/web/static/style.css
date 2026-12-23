@@ -110,7 +110,7 @@ main { max-width: 76rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 3rem) 5r
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1.75rem 1.25rem; }
 .card { display: block; color: inherit; text-decoration: none; min-width: 0; }
 .thumb { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: var(--line); margin-bottom: 0.6rem; }
-.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
 .thumb .none { display: grid; place-items: center; height: 100%; color: var(--muted); font-size: 0.9rem; }
 .card h3 { font-size: 1rem; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
 .card:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
@@ -143,3 +143,25 @@ main { max-width: 76rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 3rem) 5r
   .waiting::after { content: "…"; animation: blink 1.2s steps(2) infinite; }
   @keyframes blink { 50% { opacity: 0.2; } }
 }
+
+/* Jobs */
+#jobs { list-style: none; max-width: 76rem; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 3rem); }
+#jobs li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
+#jobs li > span:first-child { flex: 1 1 16rem; overflow-wrap: anywhere; }
+#jobs .failed b { color: var(--danger); }
+
+/* Dialog */
+dialog { width: min(32rem, 92vw); padding: 1.5rem; border: 0; border-radius: 10px; background: var(--surface); color: var(--ink); }
+dialog::backdrop { background: rgb(6 16 15 / 0.6); }
+form label { display: block; font-size: 0.9rem; font-weight: 600; }
+form label input:not([type="checkbox"]) { margin-top: 0.3rem; font-size: 1rem; font-weight: 400; background: var(--ground); }
+dialog form { display: grid; gap: 1rem; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+form .check { display: flex; align-items: center; gap: 0.6rem; font-weight: 400; font-size: 1rem; }
+.check input { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
+.actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
+.file { position: relative; }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.drop { padding: 1.6rem 1rem; text-align: center; border: 2px dashed var(--line); border-radius: var(--radius); overflow-wrap: anywhere; }
+.file:hover .drop, .file input:focus-visible + .drop { border-color: var(--accent); }
+.file input:focus-visible + .drop { outline: 3px solid var(--mark); }

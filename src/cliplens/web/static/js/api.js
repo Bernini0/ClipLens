@@ -27,6 +27,10 @@ export const api = {
   clips: () => request("GET", "/clips"),
   deleteClip: (clip) => request("DELETE", `/clips/${id(clip)}`),
   search: (query) => request("POST", "/search", { query }),
+  addVideo: (form) => request("POST", "/videos", form),
+  jobs: () => request("GET", "/jobs"),
+  retryJob: (job) => request("POST", `/jobs/${id(job)}/retry`),
+  dismissJob: (job) => request("DELETE", `/jobs/${id(job)}`),
   thumbnail: (clip) => `/api/clips/${id(clip)}/thumbnail`,
   media: (clip) => `/api/clips/${id(clip)}/media`,
 };

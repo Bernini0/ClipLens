@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 import shutil
 import subprocess
@@ -11,6 +12,8 @@ import cv2
 
 from .config import SummarizeOptions
 from .models import Frame
+
+log = logging.getLogger(__name__)
 
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".mkv", ".avi", ".wmv", ".webm", ".m4v"}
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
@@ -22,6 +25,10 @@ MIN_DYNAMIC_FPS = 0.5
 
 class FrameError(RuntimeError):
     pass
+
+
+class ToolFailed(FrameError):
+    """ffmpeg or ffprobe ran but reported an error."""
 
 
 def extract_frames(source: Path, work_dir: Path, options: SummarizeOptions) -> tuple[list[Frame], float]:
@@ -86,10 +93,14 @@ def sampling_fps(duration: float, scene_changes: int, options: SummarizeOptions)
 
 
 def probe_duration(video: Path) -> float:
-    out = run_tool(
-        "ffprobe", "-v", "error", "-show_entries", "format=duration",
-        "-of", "default=nokey=1:noprint_wrappers=1", str(video),
-    ).stdout.strip()  # fmt: skip
+    try:
+        out = run_tool(
+            "ffprobe", "-v", "error", "-show_entries", "format=duration",
+            "-of", "default=nokey=1:noprint_wrappers=1", str(video),
+        ).stdout.strip()  # fmt: skip
+    except ToolFailed as e:
+        log.info("%s", e)
+        raise FrameError(f"{video.name} is damaged or is not a video.") from e
     try:
         return max(0.0, float(out))
     except ValueError:  # "N/A" for some streams
@@ -150,5 +161,5 @@ def run_tool(tool: str, *args: str) -> subprocess.CompletedProcess[str]:
         raise FrameError(f"{tool} not found on PATH. Install ffmpeg.")
     result = subprocess.run([tool, *args], capture_output=True, text=True, errors="replace")
     if result.returncode:
-        raise FrameError(f"{tool} failed: {result.stderr.strip()[-400:]}")
+        raise ToolFailed(f"{tool} failed: {result.stderr.strip()[-400:]}")
     return result

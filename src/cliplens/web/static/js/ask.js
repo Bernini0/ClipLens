@@ -1,3 +1,4 @@
+import { openAddDialog } from "./add.js";
 import { api } from "./api.js";
 import { clipDate, formatDay, formatMoment, formatTime, h, plural } from "./dom.js";
 import { clipCard, footageList } from "./footage.js";
@@ -82,7 +83,9 @@ function results(result) {
 }
 
 export async function footageView() {
-  return h("div", {}, askForm(""), await footageList());
+  return h("div", {}, askForm(""), await footageList({
+    emptyAction: h("button", { class: "primary", type: "button", onclick: () => openAddDialog() }, "Add your first video"),
+  }));
 }
 
 export async function askView(query) {
