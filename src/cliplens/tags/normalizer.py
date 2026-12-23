@@ -53,11 +53,11 @@ class TagSnapper:
             return {}
         if self._store is None:
             vocabulary = self._taxonomy.tags
-            vectors = self._embedder.embed(vocabulary)
+            vectors = self._embedder.embed(vocabulary, kind="label")
             self._store = FaissStore(vectors.shape[1])
             self._store.upsert(vocabulary, vectors)
         result = {}
-        for tag, vector in zip(tags, self._embedder.embed(tags)):
+        for tag, vector in zip(tags, self._embedder.embed(tags, kind="label")):
             best = self._store.search(vector, 1)[0]
             result[tag] = best.id if best.score >= self._threshold else None
         return result

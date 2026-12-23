@@ -76,7 +76,8 @@ class SearchOptions:
     utility_max_tokens: int = 100
     answer_max_tokens: int = 320
     temperature: float = 0.1
-    tag_snap_threshold: float = 0.60
+    # Tuned for unprefixed nomic-embed-text: lower values start mapping "cooking" to "kitchen".
+    tag_snap_threshold: float = 0.75
 
 
 @dataclass

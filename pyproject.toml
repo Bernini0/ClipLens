@@ -26,4 +26,3 @@ packages = ["src/cliplens"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["integration: needs Ollama and/or the ONNX face weights"]

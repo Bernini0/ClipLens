@@ -43,17 +43,13 @@ Question: {query}
 {context}
 
 Rules:
-- {_style(query)}
-- Retrieval includes near matches. Use only clips that directly answer the question, and never mention \
-the others, not even to dismiss them.
+{_scope_rules(query)}
 - State only what the summaries say. Do not speculate, and do not treat similar events as the same event.
-- Treat synonyms as equivalent: a backpack is a bag, a van is a vehicle.
 - People listed for a clip were identified by face recognition; "an unidentified person" in that clip's \
 summary may refer to them.
 - End every factual sentence with the id of its clip in square brackets, copied exactly, for example \
 [{clips[0].clip_id}].
 - Write exactly one paragraph, with no list and no sources section.
-- If none of the clips answers the question, reply with exactly: {NO_RESULTS}
 
 Answer:"""
     return llm.chat(prompt, max_tokens=max_tokens, temperature=temperature) or NO_RESULTS
@@ -67,12 +63,17 @@ def cited_clips(answer: str, clips: list[Clip]) -> list[str]:
     return list(dict.fromkeys(id for id in mentioned if id in valid))
 
 
-def _style(query: str) -> str:
-    if not query.strip().lower().startswith(_OVERVIEW_STARTS):
-        return "Answer only the specific point asked."
-    if has_time_signal(query):
-        return "Give one factual statement for EVERY retrieved clip; do not omit any."
-    return "Give one factual statement per relevant clip."
+def _scope_rules(query: str) -> str:
+    if query.strip().lower().startswith(_OVERVIEW_STARTS) and has_time_signal(query):
+        # The time filter already chose the clips, so all of them belong in the answer.
+        return "- Every clip below is in scope. Give one factual statement for EVERY clip; do not omit any."
+    return f"""\
+- Consider each clip in turn. Report EVERY clip that matches the question, and leave the others out \
+without mentioning them.
+- A clip matches when any part of its summary or tags fits the question, even if that is not the main \
+subject. Synonyms and more specific terms count: a backpack is a bag, a van is a vehicle, a dog or a \
+bird is an animal.
+- Only if no clip matches at all, reply with exactly: {NO_RESULTS}"""
 
 
 def _describe(clip: Clip) -> str:
@@ -81,5 +82,7 @@ def _describe(clip: Clip) -> str:
         lines.append(f"Location: {', '.join(filter(None, [clip.room_id, clip.camera_id]))}")
     if clip.known_persons:
         lines.append(f"People: {', '.join(clip.known_persons)}")
+    if clip.tags:
+        lines.append(f"Tags: {', '.join(clip.tags)}")
     lines.append(f"Summary: {clip.summary}")
     return "\n  ".join(lines)

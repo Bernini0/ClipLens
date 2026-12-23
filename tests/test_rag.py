@@ -7,7 +7,7 @@ import pytest
 
 from cliplens.config import SearchOptions
 from cliplens.models import Clip
-from cliplens.rag.answer import NO_RESULTS, cited_clips
+from cliplens.rag.answer import NO_RESULTS, cited_clips, compose_answer
 from cliplens.rag.bm25 import Bm25Index, reciprocal_rank_fusion, tokenize
 from cliplens.rag.filters import Filters, extract_filters, has_time_signal, ids_in_query
 from cliplens.rag.indexer import ClipIndex, composite_text, enrich
@@ -170,6 +170,14 @@ def test_empty_index_and_query(tmp_path, index):
     empty = ClipSearcher(ClipIndex(tmp_path / "none", model, 0.6), model, model, SearchOptions())
     assert empty.search("dog").answer == NO_RESULTS
     assert ClipSearcher(index, model, model, SearchOptions()).search("  ").hits == []
+
+
+def test_dated_overview_must_cover_every_clip():
+    model = FakeModel("x", "x")
+    compose_answer("what happened yesterday?", CLIPS, model, 100, 0)
+    compose_answer("did a dog bark?", CLIPS, model, 100, 0)
+    assert "EVERY clip; do not omit" in model.prompts[0] and NO_RESULTS not in model.prompts[0]
+    assert NO_RESULTS in model.prompts[1]
 
 
 def test_citations_accept_grouped_ids():

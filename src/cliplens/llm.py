@@ -87,12 +87,13 @@ class OllamaClient:
         return clean_output(self._post("/api/chat", body)["message"]["content"])
 
     def embed(self, texts: Sequence[str], *, kind: str = "document") -> np.ndarray:
-        """Embed texts; ``kind`` is "document" or "query"."""
+        """Embed texts; ``kind`` is "document", "query", or "label" for bare words."""
         if not texts:
             return np.empty((0, 0), dtype=np.float32)
         model = self._options.embedding_model
-        # Nomic models are trained with task prefixes and retrieve worse without them.
-        prefix = f"search_{kind}: " if "nomic" in model else ""
+        # Nomic models expect task prefixes for retrieval. On one-word labels the shared prefix
+        # dominates and makes everything look alike.
+        prefix = f"search_{kind}: " if "nomic" in model and kind != "label" else ""
         body = {"model": model, "input": [prefix + t for t in texts]}
         return np.asarray(self._post("/api/embed", body)["embeddings"], dtype=np.float32)
 
