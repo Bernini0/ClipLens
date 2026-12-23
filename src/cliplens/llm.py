@@ -17,6 +17,8 @@ STOP_SEQUENCES = ["User:", "USER:", "<|user|>", "<|im_end|>", "<|eot_id|>"]
 
 # Upper estimate for Qwen at the default 672 px: one token per 32x32 block, 441 for a square.
 TOKENS_PER_IMAGE = 450
+# Fewer prompt tokens than this per image means the images never reached the model.
+MIN_TOKENS_PER_IMAGE = 32
 MIN_CONTEXT = 8192
 MAX_CONTEXT = 32768
 
@@ -84,7 +86,10 @@ class OllamaClient:
         }
         if json_output:
             body["format"] = "json"
-        return clean_output(self._post("/api/chat", body)["message"]["content"])
+        reply = self._post("/api/chat", body)
+        if images:
+            _check_images_were_read(reply, prompt, len(images), body["model"])
+        return clean_output(reply["message"]["content"])
 
     def embed(self, texts: Sequence[str], *, kind: str = "document") -> np.ndarray:
         """Embed texts; ``kind`` is "document", "query", or "label" for bare words."""
@@ -111,6 +116,20 @@ class OllamaClient:
         if response.is_error:
             raise LlmError(f"Ollama returned {response.status_code}: {response.text[:300]}")
         return response.json()
+
+
+def _check_images_were_read(reply: dict, prompt: str, image_count: int, model: str) -> None:
+    """Ollama versions too old for a model can drop its images without an error.
+
+    The model then invents a plausible scene, so fail instead of storing it.
+    """
+    used = reply.get("prompt_eval_count")
+    # Prompts run at 4 to 5 characters per token; 6 keeps the text estimate low.
+    if used is not None and used < len(prompt) // 6 + image_count * MIN_TOKENS_PER_IMAGE:
+        raise LlmError(
+            f"{model} ignored the images ({used} prompt tokens for {image_count} images). "
+            "Upgrade Ollama, or choose another model with --vision-model."
+        )
 
 
 def context_size(prompt: str, image_count: int, max_tokens: int) -> int:
