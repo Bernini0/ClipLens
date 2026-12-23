@@ -37,4 +37,4 @@ A local web app over the existing `ClipLens` facade. One commit per step.
 - [x] **5. Ask and answer**
 - [x] **6. Add video and progress**
 - [x] **7. People screen**
-- [ ] **8. Check in a real browser** (desktop, phone width, dark mode, keyboard) and document
+- [x] **8. Check in a real browser** (desktop, phone width, dark mode, keyboard) and document

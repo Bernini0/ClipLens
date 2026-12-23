@@ -20,7 +20,18 @@ Qwen 3.5 needs a recent Ollama. 0.40.25 works; 0.23.1 loads the model but drops 
 Face recognition needs `det_10g.onnx` and `w600k_mbf.onnx`. Put them in `./weights`, or
 point `$CLIPLENS_WEIGHTS` at their folder. They are not in git.
 
-## Use
+## Web app
+
+```sh
+uv run cliplens serve
+```
+
+This opens <http://localhost:8321>. Add videos, browse footage by day, ask questions, and name the faces
+it does not know. Videos added there are copied into `./data/uploads`. The server only answers this
+computer, because it has no login. `--port` changes the port. [FRONTEND_PLAN.md](FRONTEND_PLAN.md) lists
+the build steps.
+
+## Command line
 
 ```sh
 # Try search without any video
@@ -66,7 +77,9 @@ print(app.search("who came to the door?").answer)
 
 ## Limits
 
-- No audio, no web UI, and one process at a time per data folder.
+- No audio.
+- One process at a time per data folder, so stop the web app before changing clips or people from the command line.
+- The list of videos being processed is lost when the web app stops. Finished clips are kept.
 - FAISS search is exact, which is fine up to hundreds of thousands of clips.
 - Check the license of the face weights before any commercial use: InsightFace releases its pretrained
   models for non-commercial research only.
