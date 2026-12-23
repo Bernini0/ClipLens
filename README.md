@@ -1,0 +1,76 @@
+# ClipLens
+
+Summarizes security-camera videos, recognizes the people in them, and answers questions about them.
+Everything runs locally, with FAISS as the vector database. [PLAN.md](PLAN.md) lists the build steps.
+
+## Setup
+
+Needs [uv](https://docs.astral.sh/uv/), ffmpeg and [Ollama](https://ollama.com).
+
+```sh
+ollama pull gemma4
+ollama pull nomic-embed-text
+uv sync
+```
+
+Face recognition needs `det_10g.onnx` and `w600k_mbf.onnx`. Put them in `./weights`, or
+point `$CLIPLENS_WEIGHTS` at their folder. They are not in git.
+
+## Use
+
+```sh
+# Try search without any video
+uv run cliplens import examples/sample_clips.json
+uv run cliplens search "did anyone take a package?"
+
+# Summarize a video
+uv run cliplens process clip.mp4 --camera cam1 --room front_door --start 2026-12-23T09:00:00
+
+# Personalize: enroll from photos, or name a face found in a video
+uv run cliplens people enroll Alice alice1.jpg alice2.jpg
+uv run cliplens faces list
+uv run cliplens faces name 5cae1d948b60 Alice
+```
+
+Naming a face enrolls it, resolves its look-alikes, and makes the earlier clips searchable by that name.
+The earlier summaries keep their wording; run `process` again with the same `--clip-id` to rewrite one.
+
+Add `-v` before the command for details and `--help` after it for options. Data is stored in `./data`,
+which git ignores because it holds face embeddings and crops.
+
+From Python:
+
+```python
+from pathlib import Path
+from cliplens.app import ClipLens
+
+app = ClipLens()
+clip, summary, pending = app.process_video(Path("clip.mp4"), camera="cam1")
+print(app.search("who came to the door?").answer)
+```
+
+## How it works
+
+1. **Frames**: ffmpeg samples 8 to 32 frames, more for long or busy clips.
+2. **People**: SCRFD finds faces, ArcFace embeds them, FAISS matches them to enrolled people. Identities
+   are resolved over the whole video, so a late match also names earlier frames.
+3. **Summary**: the vision model sees all frames in one call, with the recognized names.
+   `--two-stage` captions frames first, then summarizes the captions.
+4. **Tags**: mapped onto a fixed vocabulary by alias, then by embedding similarity.
+5. **Search**: camera, room and time filters, then FAISS and BM25 fused by rank, then an answer that
+   cites clip ids.
+
+## Limits
+
+- No audio, no web UI, and one process at a time per data folder.
+- FAISS search is exact, which is fine up to hundreds of thousands of clips.
+- Check the license of the face weights before any commercial use: InsightFace releases its pretrained
+  models for non-commercial research only.
+
+## Tests
+
+```sh
+uv run pytest
+```
+
+The tests need ffmpeg, but not Ollama or the face weights.

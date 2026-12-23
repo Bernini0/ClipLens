@@ -1,0 +1,122 @@
+[
+  {
+    "clip_id": "cam1_2026_12_20_10_20_00",
+    "camera_id": "cam1",
+    "room_id": "front_door",
+    "timestamp_start": "2026-12-20T10:20:00",
+    "timestamp_end": "2026-12-20T10:20:45",
+    "summary": "A courier walks up to the front door, sets a parcel on the step, rings the bell and leaves.",
+    "tags": [
+      "courier",
+      "package",
+      "front door"
+    ],
+    "known_persons": [],
+    "unknown_person_count": 1
+  },
+  {
+    "clip_id": "cam1_2026_12_21_16_05_00",
+    "camera_id": "cam1",
+    "room_id": "front_door",
+    "timestamp_start": "2026-12-21T16:05:00",
+    "timestamp_end": "2026-12-21T16:05:45",
+    "summary": "An unidentified person picks up the parcel from the step and walks quickly to the street.",
+    "tags": [
+      "package theft",
+      "person"
+    ],
+    "known_persons": [],
+    "unknown_person_count": 1
+  },
+  {
+    "clip_id": "cam2_2026_12_21_08_12_00",
+    "camera_id": "cam2",
+    "room_id": "garage",
+    "timestamp_start": "2026-12-21T08:12:00",
+    "timestamp_end": "2026-12-21T08:12:45",
+    "summary": "Bob backs a blue car out of the garage and drives away.",
+    "tags": [
+      "car",
+      "driving"
+    ],
+    "known_persons": [
+      "Bob"
+    ],
+    "unknown_person_count": 0
+  },
+  {
+    "clip_id": "cam2_2026_12_22_19_40_00",
+    "camera_id": "cam2",
+    "room_id": "garage",
+    "timestamp_start": "2026-12-22T19:40:00",
+    "timestamp_end": "2026-12-22T19:40:45",
+    "summary": "A van reverses into the garage door and dents it. The driver gets out to look at the damage.",
+    "tags": [
+      "van",
+      "property damage"
+    ],
+    "known_persons": [],
+    "unknown_person_count": 1
+  },
+  {
+    "clip_id": "cam3_2026_12_22_14_30_00",
+    "camera_id": "cam3",
+    "room_id": "backyard",
+    "timestamp_start": "2026-12-22T14:30:00",
+    "timestamp_end": "2026-12-22T14:30:45",
+    "summary": "Two children play with a dog on the lawn.",
+    "tags": [
+      "kids",
+      "dog",
+      "playing"
+    ],
+    "known_persons": [],
+    "unknown_person_count": 2
+  },
+  {
+    "clip_id": "cam3_2026_12_22_23_50_00",
+    "camera_id": "cam3",
+    "room_id": "backyard",
+    "timestamp_start": "2026-12-22T23:50:00",
+    "timestamp_end": "2026-12-22T23:50:45",
+    "summary": "A fox crosses the yard and disappears under the fence.",
+    "tags": [
+      "fox",
+      "night"
+    ],
+    "known_persons": [],
+    "unknown_person_count": 0
+  },
+  {
+    "clip_id": "cam4_2026_12_22_07_30_00",
+    "camera_id": "cam4",
+    "room_id": "kitchen",
+    "timestamp_start": "2026-12-22T07:30:00",
+    "timestamp_end": "2026-12-22T07:30:45",
+    "summary": "Carol cooks breakfast while Bob carries a backpack to the table.",
+    "tags": [
+      "cooking",
+      "backpack"
+    ],
+    "known_persons": [
+      "Bob",
+      "Carol"
+    ],
+    "unknown_person_count": 0
+  },
+  {
+    "clip_id": "cam4_2026_12_23_07_45_00",
+    "camera_id": "cam4",
+    "room_id": "kitchen",
+    "timestamp_start": "2026-12-23T07:45:00",
+    "timestamp_end": "2026-12-23T07:45:45",
+    "summary": "Carol sweeps the floor and wipes the counter.",
+    "tags": [
+      "cleaning"
+    ],
+    "known_persons": [
+      "Carol"
+    ],
+    "unknown_person_count": 0
+  }
+]
