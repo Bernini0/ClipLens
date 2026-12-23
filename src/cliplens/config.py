@@ -18,7 +18,8 @@ class ModelOptions:
     ollama_url: str = field(
         default_factory=lambda: os.environ.get("CLIPLENS_OLLAMA", "http://localhost:11434")
     )
-    vision_model: str = "gemma4"
+    vision_model: str = "qwen3.5:4b"
+    # Cited the right clips more reliably than qwen3.5:4b on the sample questions.
     text_model: str = "gemma4"
     embedding_model: str = "nomic-embed-text"
     # Hybrid-thinking models spend the small token budgets below on reasoning, so off by default.

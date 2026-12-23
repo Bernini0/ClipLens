@@ -15,8 +15,8 @@ from .config import ModelOptions
 
 STOP_SEQUENCES = ["User:", "USER:", "<|user|>", "<|im_end|>", "<|eot_id|>"]
 
-# Measured at about 270 per image on gemma4. Raise this for vision models that use more.
-TOKENS_PER_IMAGE = 300
+# Upper estimate for Qwen at the default 672 px: one token per 32x32 block, 441 for a square.
+TOKENS_PER_IMAGE = 450
 MIN_CONTEXT = 8192
 MAX_CONTEXT = 32768
 

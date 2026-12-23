@@ -8,10 +8,14 @@ Everything runs locally, with FAISS as the vector database. [PLAN.md](PLAN.md) l
 Needs [uv](https://docs.astral.sh/uv/), ffmpeg and [Ollama](https://ollama.com).
 
 ```sh
-ollama pull gemma4
-ollama pull nomic-embed-text
+ollama pull qwen3.5:4b        # vision: summaries and captions
+ollama pull gemma4            # text: tags, time filters, answers
+ollama pull nomic-embed-text  # embeddings
 uv sync
 ```
+
+Qwen 3.5 needs a recent Ollama: 0.23.1 refuses to pull it, 0.40.25 works. Use `--vision-model` or
+`--text-model` to try other models.
 
 Face recognition needs `det_10g.onnx` and `w600k_mbf.onnx`. Put them in `./weights`, or
 point `$CLIPLENS_WEIGHTS` at their folder. They are not in git.
