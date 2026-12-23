@@ -1,0 +1,139 @@
+"""Ollama client and model-output cleanup."""
+
+from __future__ import annotations
+
+import base64
+import re
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Protocol
+
+import httpx
+import numpy as np
+
+from .config import ModelOptions
+
+STOP_SEQUENCES = ["User:", "USER:", "<|user|>", "<|im_end|>", "<|eot_id|>"]
+
+# Measured at about 270 per image on gemma4. Raise this for vision models that use more.
+TOKENS_PER_IMAGE = 300
+MIN_CONTEXT = 8192
+MAX_CONTEXT = 32768
+
+
+class LlmError(RuntimeError):
+    pass
+
+
+class ChatModel(Protocol):
+    def chat(
+        self,
+        prompt: str,
+        *,
+        images: Sequence[Path] = (),
+        max_tokens: int = 256,
+        temperature: float = 0.1,
+        json_output: bool = False,
+    ) -> str: ...
+
+
+class Embedder(Protocol):
+    @property
+    def embedding_model(self) -> str: ...
+
+    def embed(self, texts: Sequence[str], *, kind: str = "document") -> np.ndarray: ...
+
+
+class OllamaClient:
+    """Every call is stateless, so no context leaks between frames, summaries and queries."""
+
+    def __init__(self, options: ModelOptions):
+        self._options = options
+        self._http = httpx.Client(base_url=options.ollama_url, timeout=options.timeout_seconds)
+        self._context = MIN_CONTEXT
+
+    @property
+    def embedding_model(self) -> str:
+        return self._options.embedding_model
+
+    def chat(
+        self,
+        prompt: str,
+        *,
+        images: Sequence[Path] = (),
+        max_tokens: int = 256,
+        temperature: float = 0.1,
+        json_output: bool = False,
+    ) -> str:
+        # Ollama reloads the model whenever num_ctx changes, so only ever grow it.
+        self._context = max(self._context, context_size(prompt, len(images), max_tokens))
+        message: dict = {"role": "user", "content": prompt}
+        if images:
+            message["images"] = [base64.b64encode(Path(p).read_bytes()).decode() for p in images]
+        body: dict = {
+            "model": self._options.vision_model if images else self._options.text_model,
+            "messages": [message],
+            "stream": False,
+            "think": self._options.enable_thinking,
+            "options": {
+                "temperature": temperature,
+                "num_predict": max_tokens,
+                "num_ctx": self._context,
+                "stop": STOP_SEQUENCES,
+            },
+        }
+        if json_output:
+            body["format"] = "json"
+        return clean_output(self._post("/api/chat", body)["message"]["content"])
+
+    def embed(self, texts: Sequence[str], *, kind: str = "document") -> np.ndarray:
+        """Embed texts; ``kind`` is "document" or "query"."""
+        if not texts:
+            return np.empty((0, 0), dtype=np.float32)
+        model = self._options.embedding_model
+        # Nomic models are trained with task prefixes and retrieve worse without them.
+        prefix = f"search_{kind}: " if "nomic" in model else ""
+        body = {"model": model, "input": [prefix + t for t in texts]}
+        return np.asarray(self._post("/api/embed", body)["embeddings"], dtype=np.float32)
+
+    def _post(self, path: str, body: dict) -> dict:
+        try:
+            response = self._http.post(path, json=body)
+        except httpx.ConnectError as e:
+            raise LlmError(
+                f"Cannot reach Ollama at {self._options.ollama_url}. Start it with `ollama serve`."
+            ) from e
+        except httpx.TimeoutException as e:
+            raise LlmError(f"Ollama timed out after {self._options.timeout_seconds:.0f}s.") from e
+        if response.status_code == 404:
+            raise LlmError(f"Model missing. Run `ollama pull {body['model']}`.")
+        if response.is_error:
+            raise LlmError(f"Ollama returned {response.status_code}: {response.text[:300]}")
+        return response.json()
+
+
+def context_size(prompt: str, image_count: int, max_tokens: int) -> int:
+    """Smallest standard context that fits the request.
+
+    Ollama silently truncates prompts that do not fit, which would drop frames unnoticed.
+    """
+    needed = len(prompt) // 3 + image_count * TOKENS_PER_IMAGE + max_tokens + 256
+    size = MIN_CONTEXT
+    while size < needed:
+        size *= 2
+    if size > MAX_CONTEXT:
+        raise LlmError(f"Request needs about {needed} tokens; the limit is {MAX_CONTEXT}. Use fewer frames.")
+    return size
+
+
+def clean_output(raw: str) -> str:
+    """Drop reasoning blocks and chat-template leftovers."""
+    text = re.sub(r"<think>.*?</think>", "", raw, flags=re.DOTALL | re.IGNORECASE)
+    # Some templates open the block in the prompt, so only the closing tag shows up here.
+    text = re.split(r"</think>", text, flags=re.IGNORECASE)[-1]
+    # An unclosed block means the token budget ran out while reasoning: there is no answer.
+    text = re.split(r"<think>", text, flags=re.IGNORECASE)[0]
+    text = re.sub(r"^\s*assistant:\s*", "", text, flags=re.IGNORECASE)
+    for stop in STOP_SEQUENCES:
+        text = text.split(stop, 1)[0]
+    return text.strip()
