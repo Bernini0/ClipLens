@@ -3,6 +3,7 @@ import { api } from "./api.js";
 import { askView, footageView } from "./ask.js";
 import { clipView } from "./clip.js";
 import { h } from "./dom.js";
+import { peopleView } from "./people.js";
 
 const view = document.getElementById("view");
 
@@ -10,6 +11,7 @@ const routes = {
   "": { nav: "footage", title: "Footage", render: footageView },
   ask: { nav: "footage", title: "Answer", render: askView },
   clip: { nav: "footage", title: "Clip", render: clipView },
+  people: { nav: "people", title: "People", render: peopleView },
 };
 
 let current = 0;

@@ -16,11 +16,12 @@ const localTime = (ms) => {
   return new Date(ms - date.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
 };
 
-const options = (id, values) =>
-  h("datalist", { id }, [...new Set(values.filter(Boolean))].sort().map((value) => h("option", { value })));
+const suggest = (list, values) =>
+  list.replaceChildren(...[...new Set(values.filter(Boolean))].sort().map((value) => h("option", { value })));
 
-export async function openAddDialog(droppedFile) {
-  const clips = await api.clips().catch(() => []);
+export function openAddDialog(droppedFile) {
+  const rooms = h("datalist", { id: "rooms" });
+  const cameras = h("datalist", { id: "cameras" });
   let file = null;
 
   const picker = h("input", { type: "file", accept: "video/*,image/*,.mkv,.avi,.wmv", id: "file" });
@@ -69,8 +70,8 @@ export async function openAddDialog(droppedFile) {
       h("label", {}, "Room (optional)", h("input", { name: "room", list: "rooms", placeholder: "front door" })),
       h("label", {}, "Camera (optional)", h("input", { name: "camera", list: "cameras", placeholder: "cam1" })),
     ),
-    options("rooms", clips.map((c) => c.room_id)),
-    options("cameras", clips.map((c) => c.camera_id)),
+    rooms,
+    cameras,
     h("label", { class: "check" }, h("input", { type: "checkbox", name: "faces", checked: true }), "Recognize people"),
     h(
       "label",
@@ -84,6 +85,13 @@ export async function openAddDialog(droppedFile) {
   document.body.append(dialog);
   dialog.showModal();
   choose(droppedFile);
+  api
+    .clips()
+    .then((clips) => {
+      suggest(rooms, clips.map((c) => c.room_id));
+      suggest(cameras, clips.map((c) => c.camera_id));
+    })
+    .catch(() => {}); // only suggestions
 }
 
 /** Accept a file dropped anywhere on the page. */

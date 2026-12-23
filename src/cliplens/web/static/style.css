@@ -165,3 +165,24 @@ form .check { display: flex; align-items: center; gap: 0.6rem; font-weight: 400;
 .drop { padding: 1.6rem 1rem; text-align: center; border: 2px dashed var(--line); border-radius: var(--radius); overflow-wrap: anywhere; }
 .file:hover .drop, .file input:focus-visible + .drop { border-color: var(--accent); }
 .file input:focus-visible + .drop { outline: 3px solid var(--mark); }
+
+/* People */
+.faces, .known { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem 2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
+.known { grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+.face { display: flex; gap: 1rem; align-items: flex-start; }
+.face > div { flex: 1; min-width: 0; }
+.face img { width: 7rem; height: 7rem; object-fit: cover; border-radius: var(--radius); }
+.face form { display: flex; gap: 0.4rem; margin-top: 0.5rem; }
+.face form button { padding-inline: 0.7rem; }
+.person { display: flex; align-items: center; gap: 0.9rem; }
+.person > div:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.person h3 { font-size: 1rem; }
+.person img, .initial { width: 3.5rem; height: 3.5rem; border-radius: 50%; object-fit: cover; }
+.initial { display: grid; place-items: center; background: var(--line); font-weight: 600; }
+.enroll { display: grid; grid-template-columns: 1fr 1fr auto; gap: 1rem; align-items: end; max-width: 46rem; }
+.enroll label input:not([type="checkbox"]) { background: var(--surface); }
+@media (max-width: 46rem) {
+  .enroll { grid-template-columns: minmax(0, 1fr); }
+  .face form { flex-wrap: wrap; }
+  .face form input { flex: 1 0 100%; }
+}
