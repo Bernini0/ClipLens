@@ -22,6 +22,9 @@ class FakeModel:
     def __init__(self, *answers):
         self.answers, self.prompts, self.embedded = list(answers), [], 0
 
+    def problems(self):
+        return []
+
     def embed(self, texts, *, kind="document"):
         self.embedded += len(texts)
         out = np.full((len(texts), 256), 1e-3, np.float32)

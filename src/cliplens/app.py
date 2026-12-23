@@ -138,6 +138,19 @@ class ClipLens:
                 self._store(updated)
             return name, [c.clip_id for c in updated]
 
+    def enroll_person(self, name: str, photos: list[Path]) -> tuple[str, int, list[Path]]:
+        """Returns the stored name, faces added, and photos without a face."""
+        with self._lock:
+            return self.faces.enroll_images(name, photos)
+
+    def remove_person(self, name: str) -> int:
+        with self._lock:
+            return self.faces.people.remove(name)
+
+    def delete_faces(self, pending_ids: list[str]) -> int:
+        with self._lock:
+            return self.faces.pending.remove(pending_ids)
+
     def search(self, query: str) -> SearchResult:
         with self._lock:
             clips = self.clips()

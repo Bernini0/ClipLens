@@ -28,11 +28,11 @@ A local web app over the existing `ClipLens` facade. One commit per step.
   - [x] 2b. Delete a clip with its faces and files
   - [x] 2c. Thumbnails, and browser-playable copies of AVI, MKV and WMV
   - [x] 2d. Locking, so a search and a finishing job cannot corrupt each other
-- [ ] **3. HTTP API and `cliplens serve`**
-  - [ ] 3a. Clips, media and search
-  - [ ] 3b. Upload and background jobs, with retry
-  - [ ] 3c. People and faces
-  - [ ] 3d. Host and origin checks
+- [x] **3. HTTP API and `cliplens serve`**
+  - [x] 3a. Clips, media and search
+  - [x] 3b. Upload and background jobs, with retry
+  - [x] 3c. People and faces
+  - [x] 3d. Host and origin checks
 - [ ] **4. Footage and clip screens**
 - [ ] **5. Ask and answer**
 - [ ] **6. Add video and progress**

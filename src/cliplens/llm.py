@@ -58,6 +58,22 @@ class OllamaClient:
     def embedding_model(self) -> str:
         return self._options.embedding_model
 
+    def problems(self) -> list[str]:
+        """What would stop requests from working, in words for the user."""
+        try:
+            response = self._http.get("/api/tags", timeout=5)
+            response.raise_for_status()
+        except httpx.HTTPError:
+            return [f"Cannot reach Ollama at {self._options.ollama_url}. Start it with `ollama serve`."]
+        installed = {m["name"] for m in response.json()["models"]}
+        o = self._options
+        needed = dict.fromkeys([o.vision_model, o.text_model, o.embedding_model])
+        return [
+            f"Model missing. Run `ollama pull {name}`."
+            for name in needed
+            if name not in installed and f"{name}:latest" not in installed
+        ]
+
     def chat(
         self,
         prompt: str,

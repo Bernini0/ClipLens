@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import threading
+import webbrowser
 from datetime import datetime
 from pathlib import Path
 
@@ -88,14 +90,14 @@ def _people_list(app: ClipLens, args: argparse.Namespace) -> None:
 
 
 def _people_enroll(app: ClipLens, args: argparse.Namespace) -> None:
-    name, added, skipped = app.faces.enroll_images(args.name, args.images)
+    name, added, skipped = app.enroll_person(args.name, args.images)
     print(f"Enrolled {added} face(s) for {name}")
     for path in skipped:
         print(f"  no face found in {path}")
 
 
 def _people_remove(app: ClipLens, args: argparse.Namespace) -> None:
-    count = app.faces.people.remove(args.name)
+    count = app.remove_person(args.name)
     if not count:
         raise ValueError(f"Nobody named {args.name} is enrolled")
     print(f"Removed {args.name} ({count} face(s))")
@@ -114,7 +116,20 @@ def _faces_name(app: ClipLens, args: argparse.Namespace) -> None:
 
 
 def _faces_delete(app: ClipLens, args: argparse.Namespace) -> None:
-    print(f"Deleted {app.faces.pending.remove(args.ids)} face(s)")
+    print(f"Deleted {app.delete_faces(args.ids)} face(s)")
+
+
+def _serve(app: ClipLens, args: argparse.Namespace) -> None:
+    import uvicorn
+
+    from .web.server import create_server
+
+    url = f"http://localhost:{args.port}"
+    server = create_server(app)
+    print(f"ClipLens is running at {url} (Ctrl-C to stop)")
+    if not args.no_browser:
+        threading.Timer(1, webbrowser.open, [url]).start()
+    uvicorn.run(server, host="127.0.0.1", port=args.port, log_level="warning")
 
 
 def _settings(args: argparse.Namespace) -> Settings:
@@ -176,6 +191,11 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--no-rewrite", action="store_true", help="skip query expansion")
     p.add_argument("--no-answer", action="store_true", help="only list clips")
     p.set_defaults(run=_search)
+
+    p = commands.add_parser("serve", help="open the web app")
+    p.add_argument("--port", type=int, default=8321)
+    p.add_argument("--no-browser", action="store_true", help="do not open a browser window")
+    p.set_defaults(run=_serve)
 
     commands.add_parser("clips", help="list clips").set_defaults(run=_clips)
 
