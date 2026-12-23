@@ -1,0 +1,121 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "person",
+      "display": "People",
+      "tags": [
+        { "id": "person", "aliases": [ "individual", "man", "woman", "someone", "adult", "people" ] },
+        { "id": "child", "aliases": [ "kid", "children", "boy", "girl", "toddler" ] },
+        { "id": "delivery person", "aliases": [ "courier", "delivery man", "delivery driver", "deliveryman", "amazon driver", "ups driver", "fedex driver" ] },
+        { "id": "mail carrier", "aliases": [ "mailman", "postal worker", "postman", "usps" ] },
+        { "id": "visitor", "aliases": [ "guest", "neighbor" ] },
+        { "id": "stranger", "aliases": [ "unknown person", "unidentified person", "unrecognized person" ] },
+        { "id": "worker", "aliases": [ "contractor", "technician", "repairman", "landscaper", "utility worker" ] },
+        { "id": "group of people", "aliases": [ "crowd", "two people", "three people", "several people", "multiple people" ] }
+      ]
+    },
+    {
+      "id": "vehicle",
+      "display": "Vehicles",
+      "tags": [
+        { "id": "car", "aliases": [ "sedan", "suv", "automobile", "hatchback" ] },
+        { "id": "truck", "aliases": [ "pickup truck", "pickup" ] },
+        { "id": "delivery truck", "aliases": [ "delivery van", "amazon truck", "ups truck", "fedex truck", "mail truck", "courier van" ] },
+        { "id": "van", "aliases": [ "minivan" ] },
+        { "id": "motorcycle", "aliases": [ "motorbike", "moped" ] },
+        { "id": "bicycle", "aliases": [ "bike", "cyclist" ] },
+        { "id": "scooter", "aliases": [ "e-scooter" ] },
+        { "id": "bus", "aliases": [ "school bus" ] }
+      ]
+    },
+    {
+      "id": "animal",
+      "display": "Animals",
+      "tags": [
+        { "id": "dog", "aliases": [ "puppy", "dog walking" ] },
+        { "id": "cat", "aliases": [ "kitten" ] },
+        { "id": "bird", "aliases": [ "birds" ] },
+        { "id": "squirrel" },
+        { "id": "raccoon" },
+        { "id": "deer" },
+        { "id": "wildlife", "aliases": [ "wild animal", "coyote", "fox", "possum" ] }
+      ]
+    },
+    {
+      "id": "delivery",
+      "display": "Package & Delivery",
+      "tags": [
+        { "id": "package delivery", "aliases": [ "delivery", "parcel delivery", "dropping off package", "package drop-off" ] },
+        { "id": "package", "aliases": [ "parcel", "box on porch", "package left" ] },
+        { "id": "package pickup", "aliases": [ "picking up package", "package taken", "package retrieval" ] },
+        { "id": "mail", "aliases": [ "letter", "mail delivery", "envelope" ] },
+        { "id": "food delivery", "aliases": [ "pizza delivery", "takeout delivery", "doordash", "grocery delivery" ] }
+      ]
+    },
+    {
+      "id": "activity",
+      "display": "Activities",
+      "tags": [
+        { "id": "walking", "aliases": [ "walking by", "passing by", "strolling", "walking past" ] },
+        { "id": "running", "aliases": [ "jogging", "jogger", "sprinting" ] },
+        { "id": "entering", "aliases": [ "arriving", "coming in", "entering house", "walking in" ] },
+        { "id": "leaving", "aliases": [ "departing", "exiting", "walking away", "going out" ] },
+        { "id": "at the door", "aliases": [ "knocking", "doorbell", "ringing doorbell", "person at door", "waiting at door" ] },
+        { "id": "loitering", "aliases": [ "lingering", "waiting", "standing around", "pacing" ] },
+        { "id": "driving", "aliases": [ "car driving", "driving by", "vehicle passing" ] },
+        { "id": "parking", "aliases": [ "parked car", "pulling in", "pulling into driveway" ] },
+        { "id": "playing", "aliases": [ "kids playing", "playing outside" ] },
+        { "id": "talking", "aliases": [ "conversation", "chatting", "greeting" ] },
+        { "id": "carrying", "aliases": [ "carrying box", "carrying bag", "holding package" ] },
+        { "id": "yard work", "aliases": [ "gardening", "mowing", "landscaping", "raking" ] },
+        { "id": "cleaning", "aliases": [ "sweeping", "washing" ] }
+      ]
+    },
+    {
+      "id": "security",
+      "display": "Security Events",
+      "tags": [
+        { "id": "motion detected", "aliases": [ "movement", "motion" ] },
+        { "id": "suspicious activity", "aliases": [ "suspicious person", "prowler", "peeking", "looking into windows", "checking car doors" ] },
+        { "id": "trespassing", "aliases": [ "intruder", "unauthorized entry" ] },
+        { "id": "break-in attempt", "aliases": [ "forced entry", "burglary", "breaking in", "tampering with lock" ] },
+        { "id": "theft", "aliases": [ "package theft", "porch pirate", "stealing", "stolen package" ] },
+        { "id": "vandalism", "aliases": [ "property damage", "graffiti" ] },
+        { "id": "unattended object", "aliases": [ "abandoned object", "left behind" ] }
+      ]
+    },
+    {
+      "id": "location",
+      "display": "Locations",
+      "tags": [
+        { "id": "front door", "aliases": [ "doorstep", "entrance", "doorway", "front entrance" ] },
+        { "id": "porch", "aliases": [ "front porch", "veranda" ] },
+        { "id": "driveway" },
+        { "id": "garage", "aliases": [ "garage door" ] },
+        { "id": "backyard", "aliases": [ "back yard", "garden", "patio" ] },
+        { "id": "front yard", "aliases": [ "lawn", "yard" ] },
+        { "id": "street", "aliases": [ "road", "curb" ] },
+        { "id": "sidewalk", "aliases": [ "pavement", "footpath", "walkway" ] },
+        { "id": "gate", "aliases": [ "fence", "fence gate" ] },
+        { "id": "living room", "aliases": [ "lounge" ] },
+        { "id": "kitchen" },
+        { "id": "hallway", "aliases": [ "corridor", "hall", "stairs", "staircase" ] }
+      ]
+    },
+    {
+      "id": "time",
+      "display": "Time & Weather",
+      "tags": [
+        { "id": "daytime", "aliases": [ "day", "afternoon", "midday", "daylight" ] },
+        { "id": "morning", "aliases": [ "dawn", "sunrise", "early morning" ] },
+        { "id": "evening", "aliases": [ "dusk", "sunset", "twilight" ] },
+        { "id": "night", "aliases": [ "nighttime", "dark", "night vision", "after dark", "late night" ] },
+        { "id": "rain", "aliases": [ "raining", "rainy", "wet weather", "storm" ] },
+        { "id": "snow", "aliases": [ "snowing", "snowy" ] },
+        { "id": "fog", "aliases": [ "foggy", "mist" ] },
+        { "id": "clear weather", "aliases": [ "sunny", "clear sky" ] }
+      ]
+    }
+  ]
+}
