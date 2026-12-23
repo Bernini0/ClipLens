@@ -33,7 +33,7 @@ A local web app over the existing `ClipLens` facade. One commit per step.
   - [x] 3b. Upload and background jobs, with retry
   - [x] 3c. People and faces
   - [x] 3d. Host and origin checks
-- [ ] **4. Footage and clip screens**
+- [x] **4. Footage and clip screens**
 - [ ] **5. Ask and answer**
 - [ ] **6. Add video and progress**
 - [ ] **7. People screen**
