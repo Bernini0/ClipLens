@@ -64,7 +64,8 @@ def _extract_video(
     else:
         fps = sampling_fps(duration, len(scene_changes), options)
         cap = options.max_frames
-    command = ["-v", "error", "-y", "-i", str(video), "-vf", f"fps={fps:.6f}", "-q:v", "3"]
+    # round=up makes frame i the picture at i / fps. The default can show one half a step later.
+    command = ["-v", "error", "-y", "-i", str(video), "-vf", f"fps={fps:.6f}:round=up", "-q:v", "3"]
     if cap:
         command += ["-frames:v", str(cap)]
     run_tool("ffmpeg", *command, str(work_dir / "frame_%06d.jpg"))

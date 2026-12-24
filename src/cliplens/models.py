@@ -58,6 +58,7 @@ class VideoSummary:
     tags: list[str] = field(default_factory=list)
     raw_tags: list[str] = field(default_factory=list)
     frames: list[Frame] = field(default_factory=list)
+    people_seen: list[str] = field(default_factory=list)  # names and stranger labels
     unknown_faces: list[UnknownFace] = field(default_factory=list)
     timings_ms: dict[str, float] = field(default_factory=dict)
 

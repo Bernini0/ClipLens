@@ -10,15 +10,12 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-import cv2
-
 from .config import SummarizeOptions
-from .faces.engine import FaceBox, crop_face
+from .faces.identify import identify_people
 from .faces.people import FaceService
-from .faces.resolver import Observation, resolve_identities
 from .frames import extract_frames
 from .llm import ChatModel, LlmError
-from .models import UNKNOWN_PREFIX, DetectedFace, Frame, UnknownFace, VideoSummary
+from .models import UNKNOWN, UNKNOWN_PREFIX, DetectedFace, Frame, VideoSummary
 from .prompts import (
     captions_prompt,
     parse_captions,
@@ -60,10 +57,12 @@ class VideoSummarizer:
         with tempfile.TemporaryDirectory(prefix="cliplens_") as tmp:
             with self._stage(result, "frames"):
                 result.frames, result.duration = extract_frames(source, Path(tmp), self._options)
-            log.info("Sampled %d frames from %.1fs", len(result.frames), result.duration)
+            log.info("%s: sampled %d frames from %.1fs", source.name, len(result.frames), result.duration)
             if self._faces:
                 with self._stage(result, "faces"):
-                    result.unknown_faces = self._identify_people(result.frames)
+                    result.people_seen, result.unknown_faces = identify_people(
+                        self._faces, source, result.frames, self._options
+                    )
 
             if self._options.single_pass:
                 self._collect_people(result)
@@ -103,43 +102,11 @@ class VideoSummarizer:
     @contextmanager
     def _stage(self, result: VideoSummary, name: str) -> Iterator[None]:
         self._on_stage(name)
+        log.debug("Stage %s started", name)
         start = time.perf_counter()
         yield
         result.timings_ms[name] = round((time.perf_counter() - start) * 1000, 1)
-
-    def _identify_people(self, frames: list[Frame]) -> list[UnknownFace]:
-        """Fill ``frame.faces`` and return the largest view of each stranger."""
-        assert self._faces
-        found: list[tuple[Frame, FaceBox, Observation]] = []
-        sizes: dict[int, tuple[int, int]] = {}
-        for frame in frames:
-            image = cv2.imread(str(frame.full_image_path))
-            sizes[frame.index] = image.shape[:2]
-            for box in self._faces.engine.detect(image):
-                embedding = self._faces.engine.embed(image, box)
-                name, similarity = self._faces.people.match(
-                    embedding, self._faces.options.similarity_threshold
-                )
-                found.append((frame, box, Observation(embedding, frame.index, name, similarity)))
-        resolve_identities([o for _, _, o in found], self._options)
-
-        largest: dict[str, tuple[Frame, FaceBox, Observation]] = {}
-        for frame, box, observation in found:
-            name = observation.resolved_name
-            frame.faces.append(_to_detected_face(name, observation.db_similarity, box, sizes[frame.index]))
-            if name.startswith(UNKNOWN_PREFIX) and (
-                name not in largest or box.area > largest[name][1].area
-            ):
-                largest[name] = (frame, box, observation)
-        return [
-            UnknownFace(
-                name,
-                observation.embedding,
-                crop_face(cv2.imread(str(frame.full_image_path)), box.bbox),
-                frame.timestamp,
-            )
-            for name, (frame, box, observation) in largest.items()
-        ]
+        log.info("Stage %s done in %.1fs", name, result.timings_ms[name] / 1000)
 
     def _caption(self, frames: list[Frame]) -> None:
         size = max(1, self._options.frames_per_prompt)
@@ -177,8 +144,14 @@ class VideoSummarizer:
 
     @staticmethod
     def _collect_people(result: VideoSummary) -> None:
-        result.known_persons = known_names(result.frames)
-        result.unknown_person_count = len(unknown_labels(result.frames))
+        # People can also be seen between the sampled frames.
+        elsewhere = [name for name in result.people_seen if not name.startswith(UNKNOWN_PREFIX)]
+        result.known_persons = list(dict.fromkeys(known_names(result.frames) + elsewhere))
+        strangers = {*unknown_labels(result.frames), *result.people_seen} - set(result.known_persons)
+        # Faces without any clear view have no label of their own. They count as people only when
+        # nobody else accounts for them.
+        unclear = max((sum(f.name == UNKNOWN for f in frame.faces) for frame in result.frames), default=0)
+        result.unknown_person_count = len(strangers) or (0 if result.known_persons else unclear)
 
     @staticmethod
     def _unknown_for_prompt(frames: list[Frame]) -> list[str]:
@@ -218,19 +191,10 @@ def build_timeline(frames: list[Frame]) -> str:
     lines = []
     for frame in frames:
         names = dict.fromkeys(
-            "an unidentified person" if collapse and not face.is_known else face.name for face in frame.faces
+            "an unidentified person"
+            if face.name == UNKNOWN or (collapse and not face.is_known)
+            else face.name for face in frame.faces
         )
         who = f" [{', '.join(names)}]" if names else ""
         lines.append(f"Time {frame.timestamp:.2f}s ({frame.scene_type}){who}: {frame.caption}")
     return "\n".join(lines)
-
-
-def _to_detected_face(name: str, similarity: float, box: FaceBox, size: tuple[int, int]) -> DetectedFace:
-    height, width = size
-    x1, y1, x2, y2 = (float(v) for v in box.bbox)
-    x = min(1.0, max(0.0, (x1 + x2) / 2 / width))
-    y = min(1.0, max(0.0, (y1 + y2) / 2 / height))
-    # Lower in the picture usually means closer to a wall-mounted camera.
-    horizontal = "left" if x < 1 / 3 else "center" if x < 2 / 3 else "right"
-    vertical = "background" if y < 1 / 3 else "midground" if y < 2 / 3 else "foreground"
-    return DetectedFace(name, similarity, (x1, y1, x2, y2), x, y, f"{horizontal}-{vertical}")

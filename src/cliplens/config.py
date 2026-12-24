@@ -43,6 +43,10 @@ class SummarizeOptions:
     tags_max_tokens: int = 64
     max_tags: int = 8
     temperature: float = 0.1
+    # Extra images searched for faces between the sampled frames: how dense, and how many at most.
+    # Each costs about 0.1 s.
+    face_scan_fps: float = 10.0
+    face_scan_images: int = 180
     # "none" | "qualitative" | "normalized" | "both"
     person_prompt_format: str = "qualitative"
     unknown_cluster_threshold: float = 0.55
