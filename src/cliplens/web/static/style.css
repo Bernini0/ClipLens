@@ -155,11 +155,11 @@ dialog { width: min(32rem, 92vw); padding: 1.5rem; border: 0; border-radius: 10p
 dialog::backdrop { background: rgb(6 16 15 / 0.6); }
 form label { display: block; font-size: 0.9rem; font-weight: 600; }
 form label input:not([type="checkbox"]) { margin-top: 0.3rem; font-size: 1rem; font-weight: 400; background: var(--ground); }
-dialog form { display: grid; gap: 1rem; }
+dialog form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 form .check { display: flex; align-items: center; gap: 0.6rem; font-weight: 400; font-size: 1rem; }
 .check input { width: 1.1rem; height: 1.1rem; accent-color: var(--accent); }
-.actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; }
 .file { position: relative; }
 .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .drop { padding: 1.6rem 1rem; text-align: center; border: 2px dashed var(--line); border-radius: var(--radius); overflow-wrap: anywhere; }
@@ -196,3 +196,18 @@ form .check { display: flex; align-items: center; gap: 0.6rem; font-weight: 400;
 .folders { list-style: none; margin: 0; padding: 0.25rem; height: 13rem; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); }
 .folders button { width: 100%; padding: 0.35rem 0.6rem; border: 0; background: none; text-align: left; font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
 .folders button:hover { background: var(--ground); }
+
+/* Camera */
+.shoot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 0.9rem; }
+.or { margin: 1.5rem 0 0.75rem; }
+.problem:empty { display: none; }
+.preview { aspect-ratio: 16 / 9; background: #000; border-radius: var(--radius); overflow: hidden; }
+.preview video { width: 100%; height: 100%; object-fit: contain; }
+/* People expect a mirror when they look at themselves. */
+.preview video, .slot img { transform: scaleX(-1); }
+.guide { font-size: 1.25rem; font-weight: 600; text-align: center; }
+.camera .problem { text-align: center; }
+.slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+.slot { display: block; padding: 0.3rem; font-size: 0.9rem; }
+.slot[data-current] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.slot img, .slot .none { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: var(--ground); margin-bottom: 0.2rem; }

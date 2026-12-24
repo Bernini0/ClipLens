@@ -1,7 +1,13 @@
 import { api } from "./api.js";
 import { forgetAnswer } from "./ask.js";
+import { openCamera } from "./camera.js";
 import { busy, formatMoment, h, plural, toast } from "./dom.js";
 
+const enrolled = (result) => {
+  const skipped = result.skipped.length ? ` No face found in ${result.skipped.join(", ")}.` : "";
+  toast(`Added ${plural(result.added, "face")} for ${result.name}.${skipped}`);
+  refresh();
+};
 const refresh = () => dispatchEvent(new Event("cliplens:refresh"));
 
 function faceCard(face, clip) {
@@ -65,10 +71,7 @@ function enrollForm() {
       onsubmit: (event) => {
         event.preventDefault();
         busy(save, async () => {
-          const result = await api.enroll(new FormData(form));
-          const skipped = result.skipped.length ? ` No face found in ${result.skipped.join(", ")}.` : "";
-          toast(`Added ${plural(result.added, "face")} for ${result.name}.${skipped}`);
-          refresh();
+          enrolled(await api.enroll(new FormData(form)));
         });
       },
     },
@@ -100,8 +103,20 @@ export async function peopleView() {
       h("h2", {}, "People ClipLens recognizes"),
       people.length
         ? h("ul", { class: "known" }, people.map(personCard))
-        : h("p", { class: "muted" }, "Nobody yet. Name a face above, or add someone from photos."),
+        : h("p", { class: "muted" }, "Nobody yet. Name a face above, or add someone below."),
     ),
-    h("section", { class: "group" }, h("h2", {}, "Add someone from photos"), enrollForm()),
+    h(
+      "section",
+      { class: "group" },
+      h("h2", {}, "Add someone"),
+      h(
+        "div",
+        { class: "shoot" },
+        h("button", { class: "primary", type: "button", onclick: () => openCamera(enrolled) }, "Take photos"),
+        h("span", { class: "muted" }, "Three photos with this computer's camera: straight, left and right."),
+      ),
+      h("p", { class: "muted or" }, "Or choose photos you already have:"),
+      enrollForm(),
+    ),
   );
 }

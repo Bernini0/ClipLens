@@ -31,6 +31,13 @@ it does not know. Videos added there are copied into `./data/uploads`. The serve
 computer, because it has no login. `--port` changes the port. [FRONTEND_PLAN.md](FRONTEND_PLAN.md) lists
 the build steps.
 
+**Watch a folder** on the Footage page picks a folder. Each video that arrives there while the app runs is
+summarized automatically, about five seconds after it is completely written. Videos that arrived while the
+app was closed are added at the next start. Subfolders are not watched, and the files stay where they are.
+
+**Take photos** on the People page enrolls someone with this computer's camera: straight, left and right.
+Each photo is checked at once for a single face turned the right way.
+
 ## Command line
 
 ```sh

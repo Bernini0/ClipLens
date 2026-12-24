@@ -37,6 +37,7 @@ export const api = {
   dismissJob: (job) => request("DELETE", `/jobs/${id(job)}`),
   people: () => request("GET", "/people"),
   enroll: (form) => request("POST", "/people", form),
+  checkPhoto: (form) => request("POST", "/photo-check", form),
   removePerson: (name) => request("DELETE", `/people/${id(name)}`),
   personPhoto: (name) => `/api/people/${id(name)}/photo`,
   faces: () => request("GET", "/faces"),

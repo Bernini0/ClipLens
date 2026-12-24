@@ -230,6 +230,11 @@ def create_server(lens: ClipLens) -> FastAPI:
         finally:
             shutil.rmtree(folder, ignore_errors=True)
 
+    @api.post("/api/photo-check")
+    def check_photo(photo: UploadFile, pose: Annotated[str, Form()]) -> dict:
+        """Tell the camera dialog at once whether a photo is good. Nothing is stored."""
+        return {"problem": faces().photo_problem(photo.file.read(), pose)}
+
     @api.get("/api/people/{name}/photo")
     def person_photo(name: str) -> FileResponse:
         return _file(faces().people.thumbnail(name))

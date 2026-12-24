@@ -41,6 +41,6 @@ A local web app over the existing `ClipLens` facade. One commit per step.
 - [x] **9. Watch a folder**
   - [x] 9a. Watcher: wait until a new video is completely written, then queue it once, also across restarts
   - [x] 9b. Folder picker and watch status on Footage
-- [ ] **10. Take photos of a person**
-  - [ ] 10a. Check each photo on the server: one face, turned the right way
-  - [ ] 10b. Camera dialog on People: straight, left, right
+- [x] **10. Take photos of a person**
+  - [x] 10a. Check each photo on the server: one face, turned the right way
+  - [x] 10b. Camera dialog on People: straight, left, right

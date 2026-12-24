@@ -14,6 +14,7 @@ from ..config import FaceOptions
 from ..fileio import read_json, write_json
 from ..models import UNKNOWN, UNKNOWN_PREFIX, UnknownFace
 from ..vector_store import FaissStore
+from . import pose as poses
 from .engine import FaceEngine, crop_face
 
 
@@ -160,6 +161,11 @@ class FaceService:
         self.engine = FaceEngine(options)
         self.people = PeopleDatabase(people_dir, self.engine.embedding_size)
         self.pending = PendingFaces(pending_dir, self.engine.embedding_size)
+
+    def photo_problem(self, photo: bytes, pose: str) -> str:
+        """Why a photo is not usable for enrollment in this pose, or an empty string."""
+        image = cv2.imdecode(np.frombuffer(photo, np.uint8), cv2.IMREAD_COLOR) if photo else None
+        return poses.problem(self.engine.detect(image) if image is not None else [], pose)
 
     def enroll_images(self, name: str, paths: list[Path]) -> tuple[str, int, list[Path]]:
         """Enroll the largest face of each image. Returns name, faces added, images without a face."""
