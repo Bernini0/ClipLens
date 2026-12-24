@@ -6,12 +6,15 @@ import logging
 import queue
 import shutil
 import threading
+import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
 from ..app import ClipLens
+from ..frames import FrameError
+from ..llm import LlmError
 
 log = logging.getLogger(__name__)
 
@@ -62,6 +65,7 @@ class JobQueue:
     def add(self, job: Job) -> Job:
         with self._lock:
             self._jobs[job.id] = job
+        log.info("Queued %s%s", job.video.name, " from the watched folder" if job.automatic else "")
         self._queue.put(job)
         return job
 
@@ -103,6 +107,8 @@ class JobQueue:
 
     def _run(self, job: Job) -> None:
         job.status = "running"
+        started = time.perf_counter()
+        log.info("Processing %s", job.video.name)
         try:
             clip, _, _ = self._app.process_video(
                 job.video,
@@ -115,8 +121,10 @@ class JobQueue:
                 on_stage=lambda stage: setattr(job, "stage", stage),
             )
             job.clip_id, job.status = clip.clip_id, "done"
+            log.info("Finished %s in %.1fs", job.video.name, time.perf_counter() - started)
             if job.automatic:  # nobody is waiting for it, so do not ask anyone to dismiss it
                 self.discard(job)
         except Exception as e:  # the worker must survive any bad video
-            log.exception("Processing %s failed", job.video.name)
+            expected = isinstance(e, (LlmError, FrameError))
+            log.error("Processing %s failed: %s", job.video.name, e, exc_info=not expected)
             job.error, job.status = str(e) or type(e).__name__, "failed"

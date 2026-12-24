@@ -10,6 +10,7 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
+from . import logs
 from .app import ClipLens
 from .config import ModelOptions, Paths, SearchOptions, Settings, SummarizeOptions
 from .frames import FrameError
@@ -18,10 +19,12 @@ from .llm import LlmError
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
-    logging.basicConfig(level=logging.INFO if args.verbose else logging.WARNING, format="%(message)s")
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    settings = _settings(args)
+    # Commands print their own results; the server has nothing else to show what it is doing.
+    level = logging.INFO if args.run is _serve else logging.WARNING
+    logs.setup(settings.paths.log_file, logging.DEBUG if args.verbose else level)
     try:
-        args.run(ClipLens(_settings(args)), args)
+        args.run(ClipLens(settings), args)
     except (LlmError, FrameError, OSError, ValueError, KeyError) as e:
         message = e.args[0] if isinstance(e, KeyError) and e.args else e
         print(f"error: {message}", file=sys.stderr)
@@ -64,7 +67,6 @@ def _search(app: ClipLens, args: argparse.Namespace) -> None:
         keyword = f"{hit.bm25_score:.2f}" if hit.bm25_score is not None else "-"
         print(f"{mark} {hit.clip.clip_id}  cosine={cosine} bm25={keyword}")
         print(f"    {hit.clip.title or hit.clip.summary[:90]}")
-    logging.info("expanded query: %s\ntimings (ms): %s", result.expanded_query, result.timings_ms)
 
 
 def _clips(app: ClipLens, args: argparse.Namespace) -> None:
@@ -127,6 +129,7 @@ def _serve(app: ClipLens, args: argparse.Namespace) -> None:
     url = f"http://localhost:{args.port}"
     server = create_server(app)
     print(f"ClipLens is running at {url} (Ctrl-C to stop)")
+    print(f"Full log: {app.settings.paths.log_file}")
     if not args.no_browser:
         threading.Timer(1, webbrowser.open, [url]).start()
     uvicorn.run(server, host="127.0.0.1", port=args.port, log_level="warning")
@@ -169,7 +172,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--data", type=Path, help="data folder (default: ./data in the project)")
     parser.add_argument("--vision-model", help="Ollama model for frames")
     parser.add_argument("--text-model", help="Ollama model for tags, filters and answers")
-    parser.add_argument("-v", "--verbose", action="store_true")
+    parser.add_argument("-v", "--verbose", action="store_true", help="show every detail")
     commands = parser.add_subparsers(required=True, metavar="COMMAND")
 
     p = commands.add_parser("process", help="summarize and index a video, image, or folder of frames")

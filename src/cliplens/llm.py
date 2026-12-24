@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import base64
+import logging
 import re
+import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol
@@ -12,6 +14,8 @@ import httpx
 import numpy as np
 
 from .config import ModelOptions
+
+log = logging.getLogger(__name__)
 
 STOP_SEQUENCES = ["User:", "USER:", "<|user|>", "<|im_end|>", "<|eot_id|>"]
 
@@ -102,7 +106,15 @@ class OllamaClient:
         }
         if json_output:
             body["format"] = "json"
+        started = time.perf_counter()
         reply = self._post("/api/chat", body)
+        log.info(
+            "%s answered in %.1fs (%d images, %s prompt tokens, %s answer tokens)",
+            body["model"], time.perf_counter() - started, len(images),
+            reply.get("prompt_eval_count", "?"), reply.get("eval_count", "?"),
+        )  # fmt: skip
+        log.debug("Prompt:\n%s", prompt)
+        log.debug("Answer:\n%s", reply["message"]["content"])
         if images:
             _check_images_were_read(reply, prompt, len(images), body["model"])
         return clean_output(reply["message"]["content"])

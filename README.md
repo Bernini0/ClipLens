@@ -57,7 +57,7 @@ uv run cliplens faces name 5cae1d948b60 Alice
 Naming a face enrolls it, resolves its look-alikes, and makes the earlier clips searchable by that name.
 The earlier summaries keep their wording; run `process` again with the same `--clip-id` to rewrite one.
 
-Add `-v` before the command for details and `--help` after it for options. Data is stored in `./data`,
+Add `--help` after a command for its options. Data is stored in `./data`,
 which git ignores because it holds face embeddings and crops.
 
 From Python:
@@ -71,11 +71,25 @@ clip, summary, pending = app.process_video(Path("clip.mp4"), camera="cam1")
 print(app.search("who came to the door?").answer)
 ```
 
+## Logs
+
+`cliplens serve` prints what it is doing: videos, faces, model calls and searches. For each face it says
+who it was taken for and why:
+
+```
+Face 3.0-5.7s: Alice (best similarity 0.64, needs 0.40; 15 of 32 views clear, widest 84 px): matches Alice
+```
+
+`data/logs/cliplens.log` always has every detail, including each face view and the prompts and answers of
+the models. `cliplens -v serve` prints that too. The file holds names and summaries, so look through it
+before sharing it.
+
 ## How it works
 
 1. **Frames**: ffmpeg samples 8 to 32 frames, more for long or busy clips.
-2. **People**: SCRFD finds faces, ArcFace embeds them, FAISS matches them to enrolled people. Identities
-   are resolved over the whole video, so a late match also names earlier frames.
+2. **People**: SCRFD finds faces, ArcFace embeds them, FAISS matches them to enrolled people. Extra
+   images between the sampled frames let it follow a face, so someone recognized from the front keeps
+   the name in profile. A face never seen clearly is not counted as a new person.
 3. **Summary**: the vision model sees all frames in one call, with the recognized names.
    `--two-stage` captions frames first, then summarizes the captions.
 4. **Tags**: mapped onto a fixed vocabulary by alias, then by embedding similarity.

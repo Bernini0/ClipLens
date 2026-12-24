@@ -6,6 +6,7 @@ changes requested by other websites.
 
 from __future__ import annotations
 
+import logging
 import shutil
 import uuid
 from datetime import datetime
@@ -26,6 +27,8 @@ from ..llm import LlmError
 from ..models import Clip
 from .jobs import Job, JobQueue
 from .watcher import FolderWatcher, scan
+
+log = logging.getLogger(__name__)
 
 STATIC = Path(__file__).parent / "static"
 LOCAL_HOSTS = ["localhost", "127.0.0.1"]
@@ -59,9 +62,12 @@ def create_server(lens: ClipLens) -> FastAPI:
         lens.faces  # noqa: B018
     except FileNotFoundError as e:
         faces_error = str(e)
+        log.warning("Face recognition is off: %s", e)
     jobs = JobQueue(lens)
     watcher = FolderWatcher(jobs, lens.settings.paths.watch_json, recognize_faces=not faces_error)
     watcher.start()
+    for problem in lens.llm.problems():
+        log.warning("%s", problem)
 
     api.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
 
@@ -233,7 +239,9 @@ def create_server(lens: ClipLens) -> FastAPI:
     @api.post("/api/photo-check")
     def check_photo(photo: UploadFile, pose: Annotated[str, Form()]) -> dict:
         """Tell the camera dialog at once whether a photo is good. Nothing is stored."""
-        return {"problem": faces().photo_problem(photo.file.read(), pose)}
+        problem = faces().photo_problem(photo.file.read(), pose)
+        log.info("Photo check, %s: %s", pose, problem or "good")
+        return {"problem": problem}
 
     @api.get("/api/people/{name}/photo")
     def person_photo(name: str) -> FileResponse:

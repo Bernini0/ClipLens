@@ -55,6 +55,8 @@ class FolderWatcher:
         self._submitted: dict[str, tuple[Signature, Job]] = {}
 
     def start(self) -> None:
+        if self._folder:
+            log.info("Watching %s", self._folder)
         threading.Thread(target=self._run, daemon=True, name="folder-watcher").start()
 
     def status(self) -> dict:
@@ -77,9 +79,14 @@ class FolderWatcher:
             self._seen = {} if include_existing else present
             self._reset()
             self._save()
+        log.info(
+            "Watching %s (%d videos already there, %s)",
+            folder, len(present), "adding them" if include_existing else "skipping them",
+        )  # fmt: skip
 
     def stop(self) -> None:
         with self._lock:
+            log.info("Stopped watching %s", self._folder)
             self._folder = self._room = self._camera = ""
             self._seen = {}
             self._reset()
@@ -94,8 +101,13 @@ class FolderWatcher:
             try:
                 files = scan(Path(self._folder))
             except OSError as e:  # for example an unplugged drive; keep trying
-                self._error = f"Cannot read this folder: {e.strerror}"
+                error = f"Cannot read this folder: {e.strerror}"
+                if error != self._error:  # once, not at every check
+                    log.warning("%s: %s", self._folder, error)
+                self._error = error
                 return
+            if self._error:
+                log.info("%s can be read again", self._folder)
             self._error = ""
             for name, signature in sorted(files.items(), key=lambda item: item[1][1]):
                 if self._seen.get(name) != signature and self._is_settled(name, signature):
@@ -104,6 +116,7 @@ class FolderWatcher:
     def _is_settled(self, name: str, signature: Signature) -> bool:
         known = self._settling.get(name)
         if known is None or known[0] != signature:
+            log.debug("%s is new or still changing (%d bytes)", name, signature[0])
             self._settling[name] = (signature, self._clock())
             return False
         return self._clock() - known[1] >= SETTLE_SECONDS

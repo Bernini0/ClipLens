@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import shutil
 import threading
@@ -21,6 +22,8 @@ from .models import Clip, SearchResult, VideoSummary
 from .rag.indexer import ClipIndex, IndexUpdate
 from .rag.searcher import ClipSearcher
 from .summarizer import VideoSummarizer
+
+log = logging.getLogger(__name__)
 
 
 class ClipLens:
@@ -91,6 +94,12 @@ class ClipLens:
                 faces.pending.remove_clip(clip.clip_id)
                 pending = faces.pending.add(clip.clip_id, summary.unknown_faces)
             self._store([clip])
+        log.info(
+            "Stored %s: %r, people: %s, unidentified: %d, tags: %s",
+            clip.clip_id, clip.title, ", ".join(clip.known_persons) or "none",
+            clip.unknown_person_count, ", ".join(clip.tags) or "none",
+        )  # fmt: skip
+        log.debug("Summary: %s", clip.summary)
         return clip, summary, pending
 
     def delete_clip(self, clip_id: str) -> None:
@@ -105,6 +114,7 @@ class ClipLens:
             if PendingFaces.exists(paths.pending_dir):
                 self.faces.pending.remove_clip(clip_id)
             self._delete_files(clip)
+        log.info("Deleted clip %s", clip_id)
 
     def import_clips(self, path: Path) -> IndexUpdate:
         """Add clips from a summaries JSON file."""
@@ -141,11 +151,15 @@ class ClipLens:
     def enroll_person(self, name: str, photos: list[Path]) -> tuple[str, int, list[Path]]:
         """Returns the stored name, faces added, and photos without a face."""
         with self._lock:
-            return self.faces.enroll_images(name, photos)
+            name, added, skipped = self.faces.enroll_images(name, photos)
+        log.info("Enrolled %s with %d photos, %d without a face", name, added, len(skipped))
+        return name, added, skipped
 
     def remove_person(self, name: str) -> int:
         with self._lock:
-            return self.faces.people.remove(name)
+            removed = self.faces.people.remove(name)
+        log.info("Removed %s (%d faces)", name, removed)
+        return removed
 
     def delete_faces(self, pending_ids: list[str]) -> int:
         with self._lock:

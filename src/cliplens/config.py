@@ -94,6 +94,10 @@ class Paths:
         return self.data_dir / "clips.json"
 
     @property
+    def log_file(self) -> Path:
+        return self.data_dir / "logs" / "cliplens.log"
+
+    @property
     def uploads_dir(self) -> Path:
         return self.data_dir / "uploads"
 

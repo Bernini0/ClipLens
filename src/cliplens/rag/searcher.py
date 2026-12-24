@@ -29,6 +29,7 @@ class ClipSearcher:
     def search(self, query: str) -> SearchResult:
         query = query.strip()
         result = SearchResult(query=query, expanded_query=query)
+        log.info("Search: %r", query)
         if not query or not self._index.vectors:
             result.answer = NO_RESULTS if query else ""
             return result
@@ -49,6 +50,7 @@ class ClipSearcher:
         allowed = {id for id, clip in self._index.clips.items() if filters.matches(clip)}
         if not allowed:
             result.answer = NO_RESULTS
+            log.info("No clip passes the filters %s", result.filters)
             return result
 
         # Filters already narrow the candidates, and extra terms would only blur the query.
@@ -63,6 +65,16 @@ class ClipSearcher:
 
         result.hits = self._retrieve(result.expanded_query, allowed)
         lap("retrieval")
+        log.info(
+            "Filters: %s, %d of %d clips left, searched for %r",
+            result.filters or "none", len(allowed), len(self._index.clips), result.expanded_query,
+        )  # fmt: skip
+        for hit in result.hits:
+            log.info(
+                "  %s (similarity %s, keywords %s)", hit.clip.clip_id,
+                "-" if hit.vector_score is None else f"{hit.vector_score:.2f}",
+                "-" if hit.bm25_score is None else f"{hit.bm25_score:.2f}",
+            )  # fmt: skip
 
         clips = [hit.clip for hit in result.hits]
         if options.use_answer_composition:
@@ -71,6 +83,8 @@ class ClipSearcher:
             )
             result.cited_clip_ids = cited_clips(result.answer, clips)
             lap("answer")
+            log.info("Answer cites %s", ", ".join(result.cited_clip_ids) or "no clip")
+        log.debug("Search timings in ms: %s", result.timings_ms)
         return result
 
     def _retrieve(self, query: str, allowed: set[str]) -> list[SearchHit]:
