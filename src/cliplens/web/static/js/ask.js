@@ -2,11 +2,15 @@ import { openAddDialog } from "./add.js";
 import { api } from "./api.js";
 import { clipDate, formatDay, formatMoment, formatTime, h, plural } from "./dom.js";
 import { clipCard, footageList } from "./footage.js";
+import { watchLine } from "./watch.js";
 
 // Kept so that Back from a clip shows the answer again without asking the model twice.
 let last = { query: "", result: null };
 
 export const forgetAnswer = () => (last = { query: "", result: null });
+
+// An answer from before a new clip may be out of date.
+addEventListener("cliplens:clips-changed", forgetAnswer);
 
 const askHash = (query) => `#/ask/${encodeURIComponent(query)}`;
 
@@ -83,9 +87,18 @@ function results(result) {
 }
 
 export async function footageView() {
-  return h("div", {}, askForm(""), await footageList({
-    emptyAction: h("button", { class: "primary", type: "button", onclick: () => openAddDialog() }, "Add your first video"),
-  }));
+  const draw = () =>
+    footageList({
+      emptyAction: h("button", { class: "primary", type: "button", onclick: () => openAddDialog() }, "Add your first video"),
+    });
+  const list = h("div", {}, await draw());
+  // Only the list is redrawn when a video finishes, so a half-typed question survives.
+  const update = async () => {
+    if (!list.isConnected) return removeEventListener("cliplens:clips-changed", update);
+    list.replaceChildren(await draw());
+  };
+  addEventListener("cliplens:clips-changed", update);
+  return h("div", {}, askForm(""), watchLine(), list);
 }
 
 export async function askView(query) {

@@ -40,10 +40,6 @@ window.addEventListener("hashchange", () => {
   show();
 });
 window.addEventListener("cliplens:refresh", show);
-// A finished video belongs on the footage list; other screens are left alone.
-window.addEventListener("cliplens:clips-changed", () => {
-  if (/^(#\/?)?$/.test(location.hash)) show();
-});
 document.getElementById("add").addEventListener("click", () => openAddDialog());
 acceptDrops();
 watchJobs();

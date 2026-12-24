@@ -1,5 +1,5 @@
 import { api } from "./api.js";
-import { busy, h, toast } from "./dom.js";
+import { busy, h, plural, toast } from "./dom.js";
 
 const STAGES = {
   frames: "Picking frames",
@@ -10,6 +10,9 @@ const STAGES = {
   indexing: "Saving",
 };
 const POLL_MS = 1200;
+// Videos can also arrive through the watched folder, so look now and then even when idle.
+const IDLE_POLL_MS = 5000;
+const MAX_WAITING_ROWS = 2;
 
 const localTime = (ms) => {
   const date = new Date(ms);
@@ -130,29 +133,47 @@ function jobRow(job) {
   return h("li", {}, h("span", {}, h("b", {}, job.name), " ", h("span", { class: "muted waiting" }, text)));
 }
 
+/** The jobs as rows, with a long queue shortened to a count. */
+function jobRows(jobs) {
+  const waiting = jobs.filter((job) => job.status === "queued");
+  const hidden = new Set(waiting.slice(MAX_WAITING_ROWS));
+  const rows = jobs.filter((job) => !hidden.has(job)).map(jobRow);
+  if (hidden.size) rows.push(h("li", { class: "muted" }, `${plural(hidden.size, "more video")} waiting`));
+  return rows;
+}
+
 let timer;
 let shown = "";
 let unfinished = new Set();
+let offline = false;
 
-/** Show progress, polling only while something is running. */
+/** Show progress, and keep looking for new jobs. */
 export async function watchJobs() {
   clearTimeout(timer);
   let jobs;
   try {
     jobs = await api.jobs();
   } catch (error) {
-    toast(error.message);
+    if (!offline) toast(error.message);
+    offline = true;
+    clearTimeout(timer);
+    timer = setTimeout(watchJobs, IDLE_POLL_MS);
     return;
   }
+  offline = false;
   const state = JSON.stringify(jobs);
   if (state !== shown) {
     // Redraw only on change, so focus and screen readers are not disturbed.
     shown = state;
-    document.getElementById("jobs").replaceChildren(...jobs.map(jobRow));
+    document.getElementById("jobs").replaceChildren(...jobRows(jobs));
   }
-  if (jobs.some((job) => job.status === "done" && unfinished.has(job.id))) {
+  const before = unfinished;
+  unfinished = new Set(jobs.filter((job) => ["queued", "running"].includes(job.status)).map((job) => job.id));
+  // Finished videos from the watched folder leave the list by themselves.
+  const failed = new Set(jobs.filter((job) => job.status === "failed").map((job) => job.id));
+  if ([...before].some((id) => !unfinished.has(id) && !failed.has(id))) {
     dispatchEvent(new Event("cliplens:clips-changed"));
   }
-  unfinished = new Set(jobs.filter((job) => ["queued", "running"].includes(job.status)).map((job) => job.id));
-  if (unfinished.size) timer = setTimeout(watchJobs, POLL_MS);
+  clearTimeout(timer); // another call may have finished meanwhile
+  timer = setTimeout(watchJobs, unfinished.size ? POLL_MS : IDLE_POLL_MS);
 }

@@ -25,6 +25,7 @@ from ..frames import IMAGE_EXTENSIONS, VIDEO_EXTENSIONS, FrameError
 from ..llm import LlmError
 from ..models import Clip
 from .jobs import Job, JobQueue
+from .watcher import FolderWatcher, scan
 
 STATIC = Path(__file__).parent / "static"
 LOCAL_HOSTS = ["localhost", "127.0.0.1"]
@@ -42,6 +43,13 @@ class NameRequest(BaseModel):
     name: str
 
 
+class WatchRequest(BaseModel):
+    folder: str
+    room: str = ""
+    camera: str = ""
+    include_existing: bool = False
+
+
 def create_server(lens: ClipLens) -> FastAPI:
     api = FastAPI(title="ClipLens", docs_url=None, redoc_url=None, openapi_url=None)
     # Load shared state up front: building it lazily from two requests could create it twice.
@@ -52,6 +60,8 @@ def create_server(lens: ClipLens) -> FastAPI:
     except FileNotFoundError as e:
         faces_error = str(e)
     jobs = JobQueue(lens)
+    watcher = FolderWatcher(jobs, lens.settings.paths.watch_json, recognize_faces=not faces_error)
+    watcher.start()
 
     api.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
 
@@ -161,6 +171,43 @@ def create_server(lens: ClipLens) -> FastAPI:
     def dismiss_job(job_id: str) -> None:
         jobs.dismiss(job_id)
 
+    @api.get("/api/watch")
+    def watch_status() -> dict:
+        return watcher.status()
+
+    @api.put("/api/watch")
+    def watch(request: WatchRequest) -> dict:
+        folder = _folder(request.folder)
+        if folder.is_relative_to(lens.settings.paths.data_dir.resolve()):
+            raise HTTPException(400, "ClipLens keeps its own data in this folder. Choose another one.")
+        watcher.watch(
+            folder,
+            room=request.room.strip(),
+            camera=request.camera.strip(),
+            include_existing=request.include_existing,
+        )
+        return watcher.status()
+
+    @api.delete("/api/watch", status_code=204)
+    def stop_watching() -> None:
+        watcher.stop()
+
+    @api.get("/api/folders")
+    def list_folders(path: str = "") -> dict:
+        """What the folder picker shows: browsers do not reveal real paths themselves."""
+        folder = _folder(path)
+        try:
+            names = [p.name for p in folder.iterdir() if not p.name.startswith(".") and p.is_dir()]
+            videos = len(scan(folder))
+        except OSError as e:
+            raise HTTPException(400, f"Cannot read {folder}: {e.strerror}") from None
+        return {
+            "path": str(folder),
+            "parent": str(folder.parent) if folder.parent != folder else "",
+            "folders": [{"name": n, "path": str(folder / n)} for n in sorted(names, key=str.casefold)],
+            "videos": videos,
+        }
+
     @api.get("/api/people")
     def list_people() -> list[dict]:
         people = faces().people
@@ -214,6 +261,13 @@ def create_server(lens: ClipLens) -> FastAPI:
 
     api.mount("/", StaticFiles(directory=STATIC, html=True))
     return api
+
+
+def _folder(path: str) -> Path:
+    folder = Path(path.strip() or "~").expanduser()
+    if not folder.is_absolute() or not folder.is_dir():
+        raise HTTPException(400, f"There is no folder {path}")
+    return folder.resolve()
 
 
 def _file(path: Path | None) -> FileResponse:

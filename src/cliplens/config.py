@@ -94,6 +94,10 @@ class Paths:
         return self.data_dir / "uploads"
 
     @property
+    def watch_json(self) -> Path:
+        return self.data_dir / "watch.json"
+
+    @property
     def media_cache_dir(self) -> Path:
         return self.data_dir / "media_cache"
 

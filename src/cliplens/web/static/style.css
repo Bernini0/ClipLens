@@ -186,3 +186,13 @@ form .check { display: flex; align-items: center; gap: 0.6rem; font-weight: 400;
   .face form { flex-wrap: wrap; }
   .face form input { flex: 1 0 100%; }
 }
+
+/* Watched folder */
+.watch { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; min-height: 2.25rem; margin: -0.75rem 0 1.5rem; }
+.watch > span { margin-right: 0.4rem; overflow-wrap: anywhere; }
+.watch b { font-weight: 600; }
+.watch button { padding: 0.2rem 0.7rem; font-size: 0.9rem; }
+.problem { color: var(--danger); }
+.folders { list-style: none; margin: 0; padding: 0.25rem; height: 13rem; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.folders button { width: 100%; padding: 0.35rem 0.6rem; border: 0; background: none; text-align: left; font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+.folders button:hover { background: var(--ground); }
